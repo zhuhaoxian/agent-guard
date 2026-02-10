@@ -12,9 +12,12 @@ import { RouterView } from 'vue-router'
   height: 100vh;
 }
 
+html,
 body {
   margin: 0;
   padding: 0;
+  /* 防止 html 和 body 出现滚动条 */
+  overflow: hidden;
 }
 
 /* 移除所有元素的focus outline */

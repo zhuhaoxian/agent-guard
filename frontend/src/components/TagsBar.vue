@@ -193,6 +193,8 @@ onUnmounted(() => {
   border-bottom: 1px solid #e4e7ed;
   padding: 0 10px;
   height: 40px;
+  min-height: 40px; /* 确保最小高度 */
+  flex-shrink: 0; /* 防止在 flex 布局中被压缩 */
   display: flex;
   align-items: center;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);

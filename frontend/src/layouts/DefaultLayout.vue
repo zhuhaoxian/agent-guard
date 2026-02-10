@@ -213,6 +213,7 @@ router.afterEach((to) => {
   justify-content: space-between;
   padding: 0 20px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0; /* 防止在 flex 布局中被压缩 */
 }
 
 .collapse-btn {
@@ -243,8 +244,29 @@ router.afterEach((to) => {
 .main {
   background: #f0f2f5;
   padding: 20px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  /* 强制始终显示滚动条，避免内容变化时页面跳动 */
+  overflow-y: scroll;
+  /* Firefox 滚动条样式 */
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f0f2f5;
+}
+
+/* Webkit 浏览器（Chrome, Safari, Edge）自定义滚动条样式 */
+.main::-webkit-scrollbar {
+  width: 8px;
+}
+
+.main::-webkit-scrollbar-track {
+  background: #f0f2f5;
+}
+
+.main::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.main::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
 .menu-badge :deep(.el-badge__content) {

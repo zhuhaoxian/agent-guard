@@ -7,6 +7,7 @@ import request from '@/utils/request'
 import type {
   StatsOverview,
   UsageTrend,
+  AgentUsageTrend,
   AgentUsageRank,
   StatsQueryParams,
   TopAgentsParams,
@@ -32,6 +33,13 @@ export function getUsageTrends(params?: StatsQueryParams): Promise<UsageTrend[]>
  */
 export function getTopAgents(params?: TopAgentsParams): Promise<AgentUsageRank[]> {
   return request.get('/stats/top-agents', { params })
+}
+
+/**
+ * 获取 Agent 使用趋势（按 Agent 分组，用于堆叠图）
+ */
+export function getAgentTrends(params?: StatsQueryParams): Promise<AgentUsageTrend[]> {
+  return request.get('/stats/agent-trends', { params })
 }
 
 /**

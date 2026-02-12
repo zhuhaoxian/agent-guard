@@ -115,6 +115,62 @@ public class StatsServiceImpl implements StatsService {
     }
 
     @Override
+    public List<com.agentguard.stats.dto.AgentUsageTrendDTO> getAgentTrends(LocalDate startDate, LocalDate endDate) {
+        // 查询Agent使用趋势数据
+        List<com.agentguard.stats.dto.AgentUsageTrendDTO> agentTrends = usageRecordMapper.selectAgentTrends(startDate, endDate);
+
+        // 按日期分组，找出每天的Top 5 Agent
+        java.util.Map<LocalDate, List<com.agentguard.stats.dto.AgentUsageTrendDTO>> trendsByDate = agentTrends.stream()
+                .collect(java.util.stream.Collectors.groupingBy(com.agentguard.stats.dto.AgentUsageTrendDTO::getDate));
+
+        // 找出整个时间段内的Top 5 Agent（按总token排序）
+        java.util.Map<String, Long> agentTotalTokens = new java.util.HashMap<>();
+        agentTrends.forEach(trend -> {
+            agentTotalTokens.merge(trend.getAgentId(), trend.getTotalTokens(), Long::sum);
+        });
+
+        java.util.Set<String> top5AgentIds = agentTotalTokens.entrySet().stream()
+                .sorted(java.util.Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(5)
+                .map(java.util.Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+
+        // 重新组织数据：Top 5 Agent单独显示，其他合并为"其他"
+        List<com.agentguard.stats.dto.AgentUsageTrendDTO> result = new java.util.ArrayList<>();
+
+        trendsByDate.forEach((date, trends) -> {
+            // 添加Top 5 Agent的数据
+            trends.stream()
+                    .filter(trend -> top5AgentIds.contains(trend.getAgentId()))
+                    .forEach(result::add);
+
+            // 合并其他Agent的数据为"其他"
+            List<com.agentguard.stats.dto.AgentUsageTrendDTO> otherTrends = trends.stream()
+                    .filter(trend -> !top5AgentIds.contains(trend.getAgentId()))
+                    .toList();
+
+            if (!otherTrends.isEmpty()) {
+                com.agentguard.stats.dto.AgentUsageTrendDTO otherTrend = new com.agentguard.stats.dto.AgentUsageTrendDTO();
+                otherTrend.setDate(date);
+                otherTrend.setAgentId("others");
+                otherTrend.setAgentName("其他");
+                otherTrend.setTotalTokens(otherTrends.stream()
+                        .mapToLong(com.agentguard.stats.dto.AgentUsageTrendDTO::getTotalTokens)
+                        .sum());
+                otherTrend.setApiCalls(otherTrends.stream()
+                        .mapToInt(com.agentguard.stats.dto.AgentUsageTrendDTO::getApiCalls)
+                        .sum());
+                result.add(otherTrend);
+            }
+        });
+
+        // 按日期排序
+        result.sort(java.util.Comparator.comparing(com.agentguard.stats.dto.AgentUsageTrendDTO::getDate));
+
+        return result;
+    }
+
+    @Override
     @Transactional
     public void updateUsageRecord(String agentId, String model, Integer tokenInput,
                                   Integer tokenOutput, boolean isApiCall) {

@@ -140,4 +140,27 @@ public interface UsageRecordMapper extends BaseMapper<UsageRecordDO> {
     Integer selectPeakRpmByMinute(@Param("agentId") String agentId,
                                   @Param("startTime") LocalDateTime startTime,
                                   @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 查询Agent使用趋势（按日期和Agent分组）
+     *
+     * @param startDate 开始日期
+     * @param endDate   结束日期
+     * @return Agent使用趋势列表
+     */
+    @Select("""
+            SELECT
+                ur.date,
+                ur.agent_id as agentId,
+                a.name as agentName,
+                COALESCE(SUM(ur.token_input + ur.token_output), 0) as totalTokens,
+                COALESCE(SUM(ur.api_calls), 0) as apiCalls
+            FROM usage_record ur
+            LEFT JOIN agent a ON ur.agent_id = a.id
+            WHERE ur.date >= #{startDate} AND ur.date <= #{endDate}
+            GROUP BY ur.date, ur.agent_id, a.name
+            ORDER BY ur.date ASC, totalTokens DESC
+            """)
+    List<com.agentguard.stats.dto.AgentUsageTrendDTO> selectAgentTrends(@Param("startDate") LocalDate startDate,
+                                                                         @Param("endDate") LocalDate endDate);
 }

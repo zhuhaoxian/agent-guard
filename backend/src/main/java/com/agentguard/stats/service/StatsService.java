@@ -43,6 +43,15 @@ public interface StatsService {
     List<AgentUsageRankDTO> getTopAgents(int limit, LocalDate startDate, LocalDate endDate);
 
     /**
+     * 获取Agent使用趋势（按日期和Agent分组，用于堆叠图）
+     *
+     * @param startDate 开始日期
+     * @param endDate   结束日期
+     * @return Agent使用趋势列表
+     */
+    List<com.agentguard.stats.dto.AgentUsageTrendDTO> getAgentTrends(LocalDate startDate, LocalDate endDate);
+
+    /**
      * 更新使用记录（根据日志数据）
      *
      * @param agentId     AgentID

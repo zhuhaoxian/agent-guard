@@ -25,6 +25,15 @@ export interface UsageTrend {
   peakRpm: number
 }
 
+/** Agent使用趋势（按Agent分组） */
+export interface AgentUsageTrend {
+  date: string
+  agentId: string
+  agentName: string
+  totalTokens: number
+  apiCalls: number
+}
+
 /** Agent使用排行 */
 export interface AgentUsageRank {
   agentId: string

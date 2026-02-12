@@ -85,4 +85,23 @@ public class StatsController {
 
         return Result.success(statsService.getTopAgents(limit, startDate, endDate));
     }
+
+    @Operation(summary = "获取Agent使用趋势（按Agent分组，用于堆叠图）")
+    @GetMapping("/agent-trends")
+    public Result<List<com.agentguard.stats.dto.AgentUsageTrendDTO>> getAgentTrends(
+            @Parameter(description = "开始日期")
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @Parameter(description = "结束日期")
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate) {
+
+        // 默认查询最近30天数据
+        if (startDate == null) {
+            startDate = LocalDate.now().minusDays(30);
+        }
+        if (endDate == null) {
+            endDate = LocalDate.now();
+        }
+
+        return Result.success(statsService.getAgentTrends(startDate, endDate));
+    }
 }

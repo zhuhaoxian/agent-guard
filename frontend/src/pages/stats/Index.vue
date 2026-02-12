@@ -39,10 +39,10 @@ const getQueryParams = () => {
       endDate: formatDate(dateRange.value[1])
     }
   }
-  // 默认最近30天
+  // 默认最近14天
   const endDate = new Date()
   const startDate = new Date()
-  startDate.setDate(startDate.getDate() - 30)
+  startDate.setDate(startDate.getDate() - 14)
   return {
     startDate: formatDate(startDate),
     endDate: formatDate(endDate)
@@ -367,6 +367,12 @@ const handleResize = () => {
 }
 
 onMounted(() => {
+  // 设置默认日期范围为最近14天
+  const endDate = new Date()
+  const startDate = new Date()
+  startDate.setDate(startDate.getDate() - 14)
+  dateRange.value = [startDate, endDate]
+
   loadAllData()
   window.addEventListener('resize', handleResize)
 })
@@ -434,9 +440,9 @@ onMounted(() => {
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             size="default"
-            value-format="YYYY-MM-DD"
             :shortcuts="[
               { text: '最近7天', value: () => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 7); return [start, end] } },
+              { text: '最近14天', value: () => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 14); return [start, end] } },
               { text: '最近30天', value: () => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 30); return [start, end] } },
               { text: '本月', value: () => { const end = new Date(); const start = new Date(end.getFullYear(), end.getMonth(), 1); return [start, end] } }
             ]"

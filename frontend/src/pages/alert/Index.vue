@@ -36,7 +36,7 @@ const currentAlert = ref<AlertHistory | null>(null)
 
 // 告警类型选项
 const alertTypeOptions = [
-  { label: '成本告警', value: 'COST' },
+  { label: 'RPM告警', value: 'RPM' },
   { label: '异常告警', value: 'ERROR_RATE' },
   { label: '审批提醒', value: 'APPROVAL' },
   { label: '系统告警', value: 'SYSTEM' }
@@ -51,7 +51,7 @@ const alertStatusOptions = [
 // 告警类型映射
 type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
 const alertTypeMap: Record<AlertType, { label: string; color: TagType }> = {
-  COST: { label: '成本告警', color: 'warning' },
+  RPM: { label: 'RPM告警', color: 'warning' },
   ERROR_RATE: { label: '异常告警', color: 'danger' },
   APPROVAL: { label: '审批提醒', color: 'primary' },
   SYSTEM: { label: '系统告警', color: 'info' }

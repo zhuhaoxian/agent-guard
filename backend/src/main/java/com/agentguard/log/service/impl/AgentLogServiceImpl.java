@@ -24,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,39 +47,26 @@ public class AgentLogServiceImpl implements AgentLogService {
         AgentLogDO logDO = BeanUtil.copyProperties(dto, AgentLogDO.class);
         agentLogMapper.insert(logDO);
         
-        // 同步更新成本记录
-        updateCostRecord(dto);
-        
+        // 同步更新使用记录
+        updateUsageRecord(dto);
+
         return BeanUtil.copyProperties(logDO, AgentLogDTO.class);
     }
-    
+
     /**
-     * 更新成本记录
+     * 更新使用记录
      *
      * @param dto 日志创建DTO
      */
-    private void updateCostRecord(AgentLogCreateDTO dto) {
+    private void updateUsageRecord(AgentLogCreateDTO dto) {
         boolean isApiCall = RequestType.API_CALL.equals(dto.getRequestType());
         boolean isLlmCall = RequestType.LLM_CALL.equals(dto.getRequestType());
-        
-        BigDecimal llmCost = BigDecimal.ZERO;
-        BigDecimal apiCost = BigDecimal.ZERO;
-        
-        if (ObjectUtil.isNotNull(dto.getCost())) {
-            if (isLlmCall) {
-                llmCost = dto.getCost();
-            } else if (isApiCall) {
-                apiCost = dto.getCost();
-            }
-        }
-        
-        statsService.updateCostRecord(
+
+        statsService.updateUsageRecord(
                 dto.getAgentId(),
                 dto.getModel(),
                 dto.getTokenInput(),
                 dto.getTokenOutput(),
-                llmCost,
-                apiCost,
                 isApiCall || isLlmCall
         );
     }

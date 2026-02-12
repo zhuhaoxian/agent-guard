@@ -61,7 +61,7 @@ const routes: RouteRecordRaw[] = [
         path: 'stats',
         name: 'Stats',
         component: () => import('@/pages/stats/Index.vue'),
-        meta: { title: '成本分析' }
+        meta: { title: '使用统计' }
       },
       {
         path: 'alerts',

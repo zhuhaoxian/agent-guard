@@ -14,8 +14,8 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum AlertType {
 
-    /** 成本告警 */
-    COST("COST", "成本告警"),
+    /** RPM告警 */
+    RPM("RPM", "RPM告警"),
 
     /** 异常告警 */
     ERROR_RATE("ERROR_RATE", "异常告警"),

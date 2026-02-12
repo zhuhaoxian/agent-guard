@@ -1,7 +1,7 @@
 package com.agentguard.stats.service;
 
-import com.agentguard.stats.dto.AgentCostRankDTO;
-import com.agentguard.stats.dto.CostTrendDTO;
+import com.agentguard.stats.dto.AgentUsageRankDTO;
+import com.agentguard.stats.dto.UsageTrendDTO;
 import com.agentguard.stats.dto.StatsOverviewDTO;
 
 import java.time.LocalDate;
@@ -15,45 +15,42 @@ import java.util.List;
 public interface StatsService {
 
     /**
-     * 获取成本概览
+     * 获取使用统计概览
      *
      * @param startDate 开始日期
      * @param endDate   结束日期
-     * @return 成本概览
+     * @return 使用统计概览
      */
     StatsOverviewDTO getOverview(LocalDate startDate, LocalDate endDate);
 
     /**
-     * 获取成本趋势
+     * 获取使用趋势
      *
      * @param startDate 开始日期
      * @param endDate   结束日期
-     * @return 成本趋势列表
+     * @return 使用趋势列表
      */
-    List<CostTrendDTO> getTrends(LocalDate startDate, LocalDate endDate);
+    List<UsageTrendDTO> getTrends(LocalDate startDate, LocalDate endDate);
 
     /**
-     * 获取Agent成本排行
+     * 获取Agent使用排行
      *
      * @param limit     限制数量
      * @param startDate 开始日期
      * @param endDate   结束日期
-     * @return Agent成本排行列表
+     * @return Agent使用排行列表
      */
-    List<AgentCostRankDTO> getTopAgents(int limit, LocalDate startDate, LocalDate endDate);
+    List<AgentUsageRankDTO> getTopAgents(int limit, LocalDate startDate, LocalDate endDate);
 
     /**
-     * 更新成本记录（根据日志数据）
+     * 更新使用记录（根据日志数据）
      *
      * @param agentId     AgentID
      * @param model       模型
      * @param tokenInput  输入token数
      * @param tokenOutput 输出token数
-     * @param llmCost     LLM成本
-     * @param apiCost     API成本
      * @param isApiCall   是否为API调用
      */
-    void updateCostRecord(String agentId, String model, Integer tokenInput, 
-                          Integer tokenOutput, java.math.BigDecimal llmCost, 
-                          java.math.BigDecimal apiCost, boolean isApiCall);
+    void updateUsageRecord(String agentId, String model, Integer tokenInput,
+                          Integer tokenOutput, boolean isApiCall);
 }

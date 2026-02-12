@@ -3,8 +3,6 @@ package com.agentguard.settings.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 /**
  * 告警配置 DTO
  *
@@ -14,11 +12,11 @@ import java.math.BigDecimal;
 @Schema(description = "告警配置")
 public class AlertSettingsDTO {
 
-    @Schema(description = "成本告警是否启用")
-    private Boolean costAlertEnabled;
+    @Schema(description = "RPM告警是否启用")
+    private Boolean rpmAlertEnabled;
 
-    @Schema(description = "成本告警阈值（百分比，如85表示85%）")
-    private Integer costThreshold;
+    @Schema(description = "RPM告警阈值（每分钟请求数）")
+    private Integer rpmThreshold;
 
     @Schema(description = "错误率告警是否启用")
     private Boolean errorRateAlertEnabled;
@@ -38,8 +36,8 @@ public class AlertSettingsDTO {
     @Schema(description = "审批记录过期时间（分钟）")
     private Integer approvalExpirationMinutes;
 
-    @Schema(description = "成本告警通知冷却时间（分钟）")
-    private Integer costAlertCooldownMinutes;
+    @Schema(description = "RPM告警通知冷却时间（分钟）")
+    private Integer rpmAlertCooldownMinutes;
 
     @Schema(description = "错误率告警通知冷却时间（分钟）")
     private Integer errorRateAlertCooldownMinutes;

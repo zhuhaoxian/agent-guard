@@ -15,8 +15,6 @@ import com.agentguard.alert.service.AlertService;
 import com.agentguard.approval.entity.ApprovalRequestDO;
 import com.agentguard.approval.enums.ApprovalStatus;
 import com.agentguard.approval.mapper.ApprovalMapper;
-import com.agentguard.budget.dto.BudgetWithUsageDTO;
-import com.agentguard.budget.service.BudgetService;
 import com.agentguard.log.entity.AgentLogDO;
 import com.agentguard.log.enums.ResponseStatus;
 import com.agentguard.log.mapper.AgentLogMapper;
@@ -26,6 +24,7 @@ import com.agentguard.settings.dto.AlertSettingsDTO;
 import com.agentguard.settings.dto.EmailSettingsDTO;
 import com.agentguard.settings.dto.WebhookSettingsDTO;
 import com.agentguard.settings.service.SystemSettingsService;
+import com.agentguard.stats.rpm.RpmCalculator;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.agentguard.alert.enums.NotificationChannelType;
 import lombok.RequiredArgsConstructor;
@@ -33,8 +32,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -51,12 +48,12 @@ public class AlertServiceImpl implements AlertService {
 
     private final AlertHistoryMapper alertHistoryMapper;
     private final NotificationChannelFactory channelFactory;
-    private final BudgetService budgetService;
     private final AgentLogMapper agentLogMapper;
     private final ApprovalMapper approvalMapper;
     private final AgentMapper agentMapper;
     private final PolicyMapper policyMapper;
     private final SystemSettingsService systemSettingsService;
+    private final RpmCalculator rpmCalculator;
 
     @Value("${alert.default-recipient:admin@agentguard.com}")
     private String defaultRecipient;
@@ -215,29 +212,28 @@ public class AlertServiceImpl implements AlertService {
 
 
     @Override
-    public void checkCostAlerts() {
-        log.debug("开始检查成本告警...");
+    public void checkRpmAlerts() {
+        log.debug("开始检查RPM告警...");
 
         // 从系统设置获取告警配置
         AlertSettingsDTO alertSettings = systemSettingsService.getAlertSettings();
 
-        // 检查成本告警是否启用
-        if (!Boolean.TRUE.equals(alertSettings.getCostAlertEnabled())) {
-            log.debug("成本告警未启用");
+        // 检查RPM告警是否启用
+        if (!Boolean.TRUE.equals(alertSettings.getRpmAlertEnabled())) {
+            log.debug("RPM告警未启用");
             return;
         }
 
         // 检查是否在冷却期内
-        if (isInCooldownPeriod(AlertType.COST, alertSettings.getCostAlertCooldownMinutes())) {
-            log.debug("成本告警在冷却期内，跳过本次通知");
+        if (isInCooldownPeriod(AlertType.RPM, alertSettings.getRpmAlertCooldownMinutes())) {
+            log.debug("RPM告警在冷却期内，跳过本次通知");
             return;
         }
 
-        // 获取当前预算使用情况
-        BudgetWithUsageDTO currentBudget = budgetService.getCurrentBudget();
-
-        if (ObjectUtil.isNull(currentBudget.getId())) {
-            log.debug("未设置预算，跳过成本告警检查");
+        // 获取RPM阈值
+        Integer rpmThreshold = alertSettings.getRpmThreshold();
+        if (ObjectUtil.isNull(rpmThreshold) || rpmThreshold <= 0) {
+            log.debug("RPM告警阈值未设置或无效，跳过检查");
             return;
         }
 
@@ -248,58 +244,59 @@ public class AlertServiceImpl implements AlertService {
             recipient = defaultRecipient;
         }
 
-        BigDecimal usagePercentage = currentBudget.getUsagePercentage();
+        // 获取所有活跃的Agent
+        LambdaQueryWrapper<AgentDO> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(AgentDO::getStatus, "ACTIVE");
+        List<AgentDO> activeAgents = agentMapper.selectList(queryWrapper);
 
-        // 使用系统设置中的阈值（转换为小数，如85% -> 0.85）
-        BigDecimal threshold = new BigDecimal(alertSettings.getCostThreshold()).divide(new BigDecimal("100"));
-
-        // 检查是否超过阈值
-        if (usagePercentage.compareTo(threshold) >= 0) {
-            String title = StrUtil.format("【成本告警】{}月预算使用已达{}%",
-                    currentBudget.getMonth(),
-                    usagePercentage.multiply(new BigDecimal("100")).setScale(2, RoundingMode.HALF_UP));
-
-            String content = StrUtil.format(
-                    "#### 📊【AgentGuard】预算告警通知\n\n" +
-                    "**月份：** {}\n\n" +
-                    "**预算上限：** ¥{}\n\n" +
-                    "**已使用金额：** ¥{}\n\n" +
-                    "**使用百分比：** {}%\n\n" +
-                    "**告警阈值：** {}%\n\n" +
-                    "**剩余金额：** ¥{}\n\n" +
-                    "请及时关注成本使用情况。",
-                    currentBudget.getMonth(),
-                    currentBudget.getLimitAmount(),
-                    currentBudget.getUsedAmount(),
-                    usagePercentage.multiply(new BigDecimal("100")).setScale(2, RoundingMode.HALF_UP),
-                    alertSettings.getCostThreshold(),
-                    currentBudget.getRemainingAmount());
-
-            // 发送告警到所有启用的通知渠道
-            sendAlertToAllChannels(AlertType.COST, title, content, recipient);
+        if (activeAgents.isEmpty()) {
+            log.debug("没有活跃的Agent，跳过RPM告警检查");
+            return;
         }
 
-        // 检查是否超预算
-        if (currentBudget.getOverBudget()) {
-            String title = StrUtil.format("【预算超支】{}月已超出预算！", currentBudget.getMonth());
+        // 计算检查时间窗口（最近5分钟）
+        LocalDateTime endTime = LocalDateTime.now();
+        LocalDateTime startTime = endTime.minusMinutes(5);
 
-            String content = StrUtil.format(
-                    "#### ⚠️【AgentGuard】预算超支告警\n\n" +
-                    "**月份：** {}\n\n" +
-                    "**预算上限：** ¥{}\n\n" +
-                    "**已使用金额：** ¥{}\n\n" +
-                    "**超支金额：** ¥{}\n\n" +
-                    "请立即采取措施控制成本！",
-                    currentBudget.getMonth(),
-                    currentBudget.getLimitAmount(),
-                    currentBudget.getUsedAmount(),
-                    currentBudget.getUsedAmount().subtract(currentBudget.getLimitAmount()));
+        // 检查每个Agent的峰值RPM
+        for (AgentDO agent : activeAgents) {
+            try {
+                // 计算该Agent在最近5分钟的峰值RPM
+                Integer peakRpm = rpmCalculator.calculatePeakRpm(agent.getId(), startTime, endTime);
 
-            // 发送告警到所有启用的通知渠道
-            sendAlertToAllChannels(AlertType.COST, title, content, recipient);
+                // 如果峰值RPM超过阈值，发送告警
+                if (peakRpm != null && peakRpm > rpmThreshold) {
+                    String title = StrUtil.format("【RPM告警】Agent \"{}\" 请求速率超过阈值",
+                            agent.getName());
+
+                    String content = StrUtil.format(
+                            "#### ⚡【AgentGuard】RPM告警通知\n\n" +
+                            "**Agent名称：** %s\n\n" +
+                            "**Agent ID：** %s\n\n" +
+                            "**峰值RPM：** %d 请求/分钟\n\n" +
+                            "**告警阈值：** %d 请求/分钟\n\n" +
+                            "**检测时间：** %s\n\n" +
+                            "**时间窗口：** 最近5分钟\n\n" +
+                            "请检查Agent的请求频率是否正常，必要时调整策略限制。",
+                            agent.getName(),
+                            agent.getId(),
+                            peakRpm,
+                            rpmThreshold,
+                            endTime.format(DATE_TIME_FORMATTER));
+
+                    // 发送告警到所有启用的通知渠道
+                    sendAlertToAllChannels(AlertType.RPM, title, content, recipient);
+
+                    log.info("RPM告警已触发: agentId={}, agentName={}, peakRpm={}, threshold={}",
+                            agent.getId(), agent.getName(), peakRpm, rpmThreshold);
+                }
+            } catch (Exception e) {
+                log.error("检查Agent RPM时发生错误: agentId={}, agentName={}",
+                        agent.getId(), agent.getName(), e);
+            }
         }
 
-        log.debug("成本告警检查完成");
+        log.debug("RPM告警检查完成");
     }
 
 

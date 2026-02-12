@@ -54,9 +54,9 @@ export function updateWebhookSettings(data: WebhookSettings): Promise<void> {
 // ==================== 告警配置 ====================
 
 export interface AlertSettings {
-  costAlertEnabled: boolean
-  costThreshold: number
-  costAlertCooldownMinutes: number
+  rpmAlertEnabled: boolean
+  rpmThreshold: number
+  rpmAlertCooldownMinutes: number
   errorRateAlertEnabled: boolean
   errorRateThreshold: number
   errorRateWindow: number

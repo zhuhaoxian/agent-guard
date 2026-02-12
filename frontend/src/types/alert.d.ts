@@ -7,7 +7,7 @@
 /**
  * 告警类型
  */
-export type AlertType = 'COST' | 'ERROR_RATE' | 'APPROVAL' | 'SYSTEM'
+export type AlertType = 'RPM' | 'ERROR_RATE' | 'APPROVAL' | 'SYSTEM'
 
 /**
  * 告警状态

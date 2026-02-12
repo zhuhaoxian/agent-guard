@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * 成本分析页面
+ * 使用统计页面
  *
  * @author zhuhx
  */
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import * as echarts from 'echarts'
-import { getStatsOverview, getCostTrends, getTopAgents, getCurrentBudget } from '@/api/stats'
-import type { StatsOverview, CostTrend, AgentCostRank, BudgetWithUsage } from '@/types/stats'
+import { getStatsOverview, getUsageTrends, getTopAgents } from '@/api/stats'
+import type { StatsOverview, UsageTrend, AgentUsageRank } from '@/types/stats'
 
 // 日期范围
 const dateRange = ref<[Date, Date] | null>(null)
@@ -15,9 +15,8 @@ const dateRange = ref<[Date, Date] | null>(null)
 // 数据状态
 const loading = ref(false)
 const overview = ref<StatsOverview | null>(null)
-const trends = ref<CostTrend[]>([])
-const topAgents = ref<AgentCostRank[]>([])
-const budget = ref<BudgetWithUsage | null>(null)
+const trends = ref<UsageTrend[]>([])
+const topAgents = ref<AgentUsageRank[]>([])
 
 // 图表实例
 let chartInstance: echarts.ECharts | null = null
@@ -49,24 +48,24 @@ const getQueryParams = () => {
   }
 }
 
-// 加载成本概览
+// 加载使用统计概览
 const loadOverview = async () => {
   try {
     const params = getQueryParams()
     overview.value = await getStatsOverview(params)
   } catch (error) {
-    console.error('加载成本概览失败:', error)
+    console.error('加载使用统计概览失败:', error)
   }
 }
 
-// 加载成本趋势
+// 加载使用趋势
 const loadTrends = async () => {
   try {
     const params = getQueryParams()
-    trends.value = await getCostTrends(params)
+    trends.value = await getUsageTrends(params)
     renderChart()
   } catch (error) {
-    console.error('加载成本趋势失败:', error)
+    console.error('加载使用趋势失败:', error)
   }
 }
 
@@ -80,16 +79,6 @@ const loadTopAgents = async () => {
   }
 }
 
-// 加载预算信息
-const loadBudget = async () => {
-  try {
-    budget.value = await getCurrentBudget()
-  } catch (error) {
-    console.error('加载预算信息失败:', error)
-    // 预算可能未配置，不显示错误
-  }
-}
-
 // 加载所有数据
 const loadAllData = async () => {
   loading.value = true
@@ -97,8 +86,7 @@ const loadAllData = async () => {
     await Promise.all([
       loadOverview(),
       loadTrends(),
-      loadTopAgents(),
-      loadBudget()
+      loadTopAgents()
     ])
   } finally {
     loading.value = false
@@ -114,8 +102,10 @@ const renderChart = () => {
   }
 
   const dates = trends.value.map(item => item.date)
-  const costs = trends.value.map(item => item.totalCost)
   const tokens = trends.value.map(item => item.totalTokens)
+  const apiCalls = trends.value.map(item => item.apiCalls)
+  const avgRpm = trends.value.map(item => item.averageRpm || 0)
+  const peakRpm = trends.value.map(item => item.peakRpm || 0)
 
   const option: echarts.EChartsOption = {
     tooltip: {
@@ -125,7 +115,7 @@ const renderChart = () => {
       }
     },
     legend: {
-      data: ['成本 ($)', 'Token 消耗']
+      data: ['Token 使用量', '调用次数', '平均 RPM', '峰值 RPM']
     },
     grid: {
       left: '3%',
@@ -141,16 +131,8 @@ const renderChart = () => {
     yAxis: [
       {
         type: 'value',
-        name: '成本 ($)',
+        name: 'Token/调用次数',
         position: 'left',
-        axisLabel: {
-          formatter: '${value}'
-        }
-      },
-      {
-        type: 'value',
-        name: 'Token',
-        position: 'right',
         axisLabel: {
           formatter: (value: number) => {
             if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M'
@@ -158,32 +140,61 @@ const renderChart = () => {
             return value.toString()
           }
         }
+      },
+      {
+        type: 'value',
+        name: 'RPM',
+        position: 'right',
+        axisLabel: {
+          formatter: '{value}'
+        }
       }
     ],
     series: [
       {
-        name: '成本 ($)',
+        name: 'Token 使用量',
         type: 'line',
         smooth: true,
-        data: costs,
+        data: tokens,
         itemStyle: {
-          color: '#409eff'
+          color: '#67c23a'
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(64, 158, 255, 0.3)' },
-            { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
+            { offset: 0, color: 'rgba(103, 194, 58, 0.3)' },
+            { offset: 1, color: 'rgba(103, 194, 58, 0.05)' }
           ])
         }
       },
       {
-        name: 'Token 消耗',
+        name: '调用次数',
+        type: 'bar',
+        data: apiCalls,
+        itemStyle: {
+          color: '#409eff'
+        }
+      },
+      {
+        name: '平均 RPM',
         type: 'line',
         smooth: true,
         yAxisIndex: 1,
-        data: tokens,
+        data: avgRpm,
         itemStyle: {
-          color: '#67c23a'
+          color: '#e6a23c'
+        }
+      },
+      {
+        name: '峰值 RPM',
+        type: 'line',
+        smooth: true,
+        yAxisIndex: 1,
+        data: peakRpm,
+        itemStyle: {
+          color: '#f56c6c'
+        },
+        lineStyle: {
+          type: 'dashed'
         }
       }
     ]
@@ -192,20 +203,6 @@ const renderChart = () => {
   chartInstance.setOption(option)
 }
 
-// 预算使用百分比
-const budgetPercentage = computed(() => {
-  if (!budget.value) return 0
-  return Math.min(budget.value.usagePercentage, 100)
-})
-
-// 预算进度条状态
-const budgetStatus = computed(() => {
-  if (!budget.value) return ''
-  if (budget.value.overBudget) return 'exception'
-  if (budget.value.alertTriggered) return 'warning'
-  return ''
-})
-
 // 格式化数字
 const formatNumber = (num: number): string => {
   if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M'
@@ -213,9 +210,9 @@ const formatNumber = (num: number): string => {
   return num.toLocaleString()
 }
 
-// 格式化金额
-const formatCost = (cost: number): string => {
-  return '$' + cost.toFixed(2)
+// 格式化RPM
+const formatRpm = (rpm: number): string => {
+  return rpm.toFixed(1)
 }
 
 // 监听日期范围变化
@@ -238,19 +235,8 @@ onMounted(() => {
 
 <template>
   <div class="stats-page" v-loading="loading">
-    <!-- 成本概览卡片 -->
+    <!-- 使用统计概览卡片 -->
     <el-row :gutter="20" class="overview-row">
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card class="overview-card" shadow="hover">
-          <div class="overview-icon" style="background: linear-gradient(135deg, #409eff, #66b1ff)">
-            <el-icon size="24"><Money /></el-icon>
-          </div>
-          <div class="overview-content">
-            <div class="overview-label">总成本</div>
-            <div class="overview-value">{{ formatCost(overview?.totalCost || 0) }}</div>
-          </div>
-        </el-card>
-      </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card class="overview-card" shadow="hover">
           <div class="overview-icon" style="background: linear-gradient(135deg, #67c23a, #85ce61)">
@@ -264,7 +250,7 @@ onMounted(() => {
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card class="overview-card" shadow="hover">
-          <div class="overview-icon" style="background: linear-gradient(135deg, #e6a23c, #f0c78a)">
+          <div class="overview-icon" style="background: linear-gradient(135deg, #409eff, #66b1ff)">
             <el-icon size="24"><Connection /></el-icon>
           </div>
           <div class="overview-content">
@@ -275,62 +261,33 @@ onMounted(() => {
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card class="overview-card" shadow="hover">
-          <div class="overview-icon" style="background: linear-gradient(135deg, #909399, #b4b4b4)">
-            <el-icon size="24"><Monitor /></el-icon>
+          <div class="overview-icon" style="background: linear-gradient(135deg, #e6a23c, #f0c78a)">
+            <el-icon size="24"><TrendCharts /></el-icon>
           </div>
           <div class="overview-content">
-            <div class="overview-label">Agent 数量</div>
-            <div class="overview-value">{{ overview?.agentCount || 0 }}</div>
+            <div class="overview-label">平均 RPM</div>
+            <div class="overview-value">{{ formatRpm(overview?.averageRpm || 0) }}</div>
+          </div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="12" :md="6">
+        <el-card class="overview-card" shadow="hover">
+          <div class="overview-icon" style="background: linear-gradient(135deg, #f56c6c, #f89898)">
+            <el-icon size="24"><Lightning /></el-icon>
+          </div>
+          <div class="overview-content">
+            <div class="overview-label">峰值 RPM</div>
+            <div class="overview-value">{{ overview?.peakRpm || 0 }}</div>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
-    <!-- 预算进度 -->
-    <el-card v-if="budget" class="budget-card" shadow="hover">
-      <template #header>
-        <div class="card-header">
-          <span>{{ budget.month }} 预算使用情况</span>
-          <el-tag v-if="budget.overBudget" type="danger">已超预算</el-tag>
-          <el-tag v-else-if="budget.alertTriggered" type="warning">接近预算</el-tag>
-          <el-tag v-else type="success">正常</el-tag>
-        </div>
-      </template>
-      <div class="budget-content">
-        <div class="budget-info">
-          <div class="budget-item">
-            <span class="budget-label">预算上限</span>
-            <span class="budget-value">{{ formatCost(budget.limitAmount) }}</span>
-          </div>
-          <div class="budget-item">
-            <span class="budget-label">已使用</span>
-            <span class="budget-value" :class="{ 'over-budget': budget.overBudget }">
-              {{ formatCost(budget.usedAmount) }}
-            </span>
-          </div>
-          <div class="budget-item">
-            <span class="budget-label">剩余</span>
-            <span class="budget-value">{{ formatCost(budget.remainingAmount) }}</span>
-          </div>
-          <div class="budget-item">
-            <span class="budget-label">告警阈值</span>
-            <span class="budget-value">{{ (budget.alertThreshold * 100).toFixed(0) }}%</span>
-          </div>
-        </div>
-        <el-progress
-          :percentage="budgetPercentage"
-          :stroke-width="20"
-          :status="budgetStatus"
-          :format="(p: number) => p.toFixed(1) + '%'"
-        />
-      </div>
-    </el-card>
-
-    <!-- 成本趋势图表 -->
+    <!-- 使用趋势图表 -->
     <el-card class="chart-card" shadow="hover">
       <template #header>
         <div class="card-header">
-          <span>成本趋势</span>
+          <span>使用趋势</span>
           <el-date-picker
             v-model="dateRange"
             type="daterange"
@@ -354,7 +311,7 @@ onMounted(() => {
     <el-card class="rank-card" shadow="hover">
       <template #header>
         <div class="card-header">
-          <span>TOP Agent 成本排行</span>
+          <span>TOP Agent 使用排行</span>
         </div>
       </template>
       <el-table :data="topAgents" stripe>
@@ -367,12 +324,7 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column prop="agentName" label="Agent 名称" min-width="150" />
-        <el-table-column label="总成本" min-width="120" align="right">
-          <template #default="{ row }">
-            <span class="cost-value">{{ formatCost(row.totalCost) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="Token 消耗" min-width="120" align="right">
+        <el-table-column label="Token 使用量" min-width="120" align="right">
           <template #default="{ row }">
             {{ formatNumber(row.totalTokens) }}
           </template>
@@ -380,6 +332,16 @@ onMounted(() => {
         <el-table-column label="调用次数" min-width="100" align="right">
           <template #default="{ row }">
             {{ formatNumber(row.apiCalls) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="平均 RPM" min-width="100" align="right">
+          <template #default="{ row }">
+            {{ formatRpm(row.averageRpm || 0) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="峰值 RPM" min-width="100" align="right">
+          <template #default="{ row }">
+            {{ row.peakRpm || 0 }}
           </template>
         </el-table-column>
       </el-table>
@@ -437,51 +399,10 @@ onMounted(() => {
   color: #303133;
 }
 
-.budget-card {
-  margin-bottom: 20px;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.budget-card :deep(.el-card__header) {
-  border-radius: 12px 12px 0 0;
-}
-
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.budget-content {
-  padding: 10px 0;
-}
-
-.budget-info {
-  display: flex;
-  justify-content: space-around;
-  margin-bottom: 20px;
-}
-
-.budget-item {
-  text-align: center;
-}
-
-.budget-label {
-  display: block;
-  font-size: 14px;
-  color: #909399;
-  margin-bottom: 8px;
-}
-
-.budget-value {
-  font-size: 20px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.budget-value.over-budget {
-  color: #f56c6c;
 }
 
 .chart-card {
@@ -507,10 +428,5 @@ onMounted(() => {
 
 .rank-card :deep(.el-card__header) {
   border-radius: 12px 12px 0 0;
-}
-
-.cost-value {
-  font-weight: 600;
-  color: #409eff;
 }
 </style>

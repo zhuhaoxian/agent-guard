@@ -24,7 +24,6 @@ import com.agentguard.proxy.dto.LlmProxyRequestDTO;
 import com.agentguard.proxy.dto.ProxyRequestDTO;
 import com.agentguard.proxy.dto.ProxyResponseDTO;
 import com.agentguard.proxy.service.ProxyService;
-import com.agentguard.stats.cost.CostCalculator;
 import com.agentguard.stats.dto.TokenUsageDTO;
 import com.agentguard.stats.token.TokenParser;
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +68,6 @@ public class ProxyServiceImpl implements ProxyService {
     private final ApprovalService approvalService;
     private final ProxyProperties proxyProperties;
     private final TokenParser tokenParser;
-    private final CostCalculator costCalculator;
 
     public ProxyServiceImpl(
             RestTemplate restTemplate,
@@ -79,8 +77,7 @@ public class ProxyServiceImpl implements ProxyService {
             PolicyEngine policyEngine,
             @Lazy ApprovalService approvalService,
             ProxyProperties proxyProperties,
-            TokenParser tokenParser,
-            CostCalculator costCalculator) {
+            TokenParser tokenParser) {
         this.restTemplate = restTemplate;
         this.webClient = webClient;
         this.agentService = agentService;
@@ -89,7 +86,6 @@ public class ProxyServiceImpl implements ProxyService {
         this.approvalService = approvalService;
         this.proxyProperties = proxyProperties;
         this.tokenParser = tokenParser;
-        this.costCalculator = costCalculator;
     }
 
     @Override
@@ -594,18 +590,6 @@ public class ProxyServiceImpl implements ProxyService {
 
                                                 logDto.setTokenInput(tokenUsage.getInputTokens());
                                                 logDto.setTokenOutput(tokenUsage.getOutputTokens());
-
-                                                // 计算成本
-                                                if (model != null) {
-                                                    BigDecimal cost = costCalculator.calculateCost(
-                                                            provider,
-                                                            model,
-                                                            tokenUsage.getInputTokens(),
-                                                            tokenUsage.getOutputTokens()
-                                                    );
-                                                    logDto.setCost(cost);
-                                                    log.info("流式请求成本计算完成: {}", cost);
-                                                }
                                             } else {
                                                 log.warn("无法从流式响应解析Token使用量");
                                             }
@@ -1257,20 +1241,6 @@ public class ProxyServiceImpl implements ProxyService {
 
                         logDto.setTokenInput(tokenUsage.getInputTokens());
                         logDto.setTokenOutput(tokenUsage.getOutputTokens());
-
-                        // 计算成本
-                        if (model != null) {
-                            BigDecimal cost = costCalculator.calculateCost(
-                                    provider,
-                                    model,
-                                    tokenUsage.getInputTokens(),
-                                    tokenUsage.getOutputTokens()
-                            );
-                            log.debug("成本计算完成: {}", cost);
-                            logDto.setCost(cost);
-                        } else {
-                            log.warn("模型为null，无法计算成本");
-                        }
                     } else {
                         log.warn("从响应解析Token使用量失败");
                     }

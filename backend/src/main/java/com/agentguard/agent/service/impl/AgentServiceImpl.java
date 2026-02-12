@@ -100,28 +100,19 @@ public class AgentServiceImpl implements AgentService {
         }
 
         // 2. 批量查询绑定关系
-        Set<String> agentIds = records.stream()
-                .map(AgentDO::getId)
-                .collect(Collectors.toSet());
+        Set<String> agentIds = records.stream().map(AgentDO::getId).collect(Collectors.toSet());
         List<AgentPolicyBindingDO> bindings = bindingMapper.selectByAgentIds(agentIds);
 
         // 3. 批量查询策略信息
-        Set<String> policyIds = bindings.stream()
-                .map(AgentPolicyBindingDO::getPolicyId)
-                .collect(Collectors.toSet());
+        Set<String> policyIds = bindings.stream().map(AgentPolicyBindingDO::getPolicyId).collect(Collectors.toSet());
         Map<String, PolicyDO> policyMap = policyIds.isEmpty() ? Map.of() :
-                policyMapper.selectBatchIds(policyIds).stream()
-                        .collect(Collectors.toMap(PolicyDO::getId, p -> p));
+                policyMapper.selectBatchIds(policyIds).stream().collect(Collectors.toMap(PolicyDO::getId, p -> p));
 
         // 4. 构建Agent -> Policies映射
         Map<String, List<PolicyDO>> agentPoliciesMap = bindings.stream()
-                .collect(Collectors.groupingBy(
-                        AgentPolicyBindingDO::getAgentId,
+                .collect(Collectors.groupingBy(AgentPolicyBindingDO::getAgentId,
                         Collectors.mapping(
-                                b -> policyMap.get(b.getPolicyId()),
-                                Collectors.toList()
-                        )
-                ));
+                                b -> policyMap.get(b.getPolicyId()), Collectors.toList())));
 
         // 5. 转换为DTO
         return result.convert(agent -> toDTO(agent, agentPoliciesMap.getOrDefault(agent.getId(), List.of())));

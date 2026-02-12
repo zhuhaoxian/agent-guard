@@ -6,31 +6,31 @@
 import request from '@/utils/request'
 import type {
   StatsOverview,
-  CostTrend,
-  AgentCostRank,
+  UsageTrend,
+  AgentUsageRank,
   StatsQueryParams,
   TopAgentsParams,
   BudgetWithUsage
 } from '@/types/stats'
 
 /**
- * 获取成本概览
+ * 获取使用统计概览
  */
 export function getStatsOverview(params?: StatsQueryParams): Promise<StatsOverview> {
   return request.get('/stats/overview', { params })
 }
 
 /**
- * 获取成本趋势
+ * 获取使用趋势
  */
-export function getCostTrends(params?: StatsQueryParams): Promise<CostTrend[]> {
+export function getUsageTrends(params?: StatsQueryParams): Promise<UsageTrend[]> {
   return request.get('/stats/trends', { params })
 }
 
 /**
- * 获取 TOP Agent 成本排行
+ * 获取 TOP Agent 使用排行
  */
-export function getTopAgents(params?: TopAgentsParams): Promise<AgentCostRank[]> {
+export function getTopAgents(params?: TopAgentsParams): Promise<AgentUsageRank[]> {
   return request.get('/stats/top-agents', { params })
 }
 

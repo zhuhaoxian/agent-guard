@@ -4,38 +4,36 @@
  * @author zhuhx
  */
 
-/** 成本概览 */
+/** 使用统计概览 */
 export interface StatsOverview {
-  totalCost: number
-  llmCost: number
-  apiCost: number
   totalTokens: number
   tokenInput: number
   tokenOutput: number
   totalCalls: number
   agentCount: number
+  averageRpm: number
+  peakRpm: number
+  currentRpm: number
 }
 
-/** 成本趋势 */
-export interface CostTrend {
+/** 使用趋势 */
+export interface UsageTrend {
   date: string
-  totalCost: number
-  llmCost: number
-  apiCost: number
   apiCalls: number
   totalTokens: number
+  averageRpm: number
+  peakRpm: number
 }
 
-/** Agent成本排行 */
-export interface AgentCostRank {
+/** Agent使用排行 */
+export interface AgentUsageRank {
   agentId: string
   agentName: string
-  totalCost: number
-  llmCost: number
-  apiCost: number
   totalTokens: number
   apiCalls: number
   rank: number
+  averageRpm: number
+  peakRpm: number
 }
 
 /** 预算信息 */

@@ -12,7 +12,7 @@ import com.agentguard.budget.mapper.BudgetMapper;
 import com.agentguard.budget.service.BudgetService;
 import com.agentguard.common.exception.BusinessException;
 import com.agentguard.common.exception.ErrorCode;
-import com.agentguard.stats.mapper.CostRecordMapper;
+import com.agentguard.stats.mapper.UsageRecordMapper;
 import com.agentguard.stats.dto.StatsOverviewDTO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -39,7 +39,7 @@ import java.time.format.DateTimeFormatter;
 public class BudgetServiceImpl implements BudgetService {
 
     private final BudgetMapper budgetMapper;
-    private final CostRecordMapper costRecordMapper;
+    private final UsageRecordMapper usageRecordMapper;
 
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -104,15 +104,13 @@ public class BudgetServiceImpl implements BudgetService {
         // 查询当月预算
         BudgetDO budgetDO = budgetMapper.selectByMonth(currentMonth);
         
-        // 计算当月成本
+        // 计算当月使用量（不再计算成本，返回零值）
         LocalDate startDate = YearMonth.now().atDay(1);
         LocalDate endDate = LocalDate.now();
-        StatsOverviewDTO overview = costRecordMapper.selectOverview(startDate, endDate);
-        
+        // 注意：由于已移除成本功能，这里返回零值
+        // 如果需要恢复预算功能，需要重新设计基于其他指标的预算管理
+
         BigDecimal usedAmount = BigDecimal.ZERO;
-        if (ObjectUtil.isNotNull(overview) && ObjectUtil.isNotNull(overview.getTotalCost())) {
-            usedAmount = overview.getTotalCost();
-        }
 
         BudgetWithUsageDTO result = new BudgetWithUsageDTO();
         

@@ -7,8 +7,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 /**
  * Agent日志创建请求DTO
  *
@@ -68,9 +66,6 @@ public class AgentLogCreateDTO {
 
     @Schema(description = "LLM模型", example = "gpt-4")
     private String model;
-
-    @Schema(description = "成本")
-    private BigDecimal cost;
 
     @Schema(description = "策略快照（触发策略时的策略信息）")
     private PolicySnapshotDTO policySnapshot;

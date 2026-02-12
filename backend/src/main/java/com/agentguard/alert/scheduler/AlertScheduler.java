@@ -35,8 +35,8 @@ public class AlertScheduler {
         log.debug("开始执行告警检查定时任务...");
 
         try {
-            // 检查成本告警
-            alertService.checkCostAlerts();
+            // 检查RPM告警
+            alertService.checkRpmAlerts();
 
             // 检查错误率告警-默认参数
             alertService.checkErrorRateAlerts(30, 0.1);

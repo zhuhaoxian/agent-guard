@@ -28,7 +28,7 @@ const menuItems = [
   { path: '/logs', title: '调用日志', icon: 'Document' },
   { path: '/policies', title: '策略管理', icon: 'Lock' },
   { path: '/approvals', title: '审批中心', icon: 'Checked' },
-  { path: '/stats', title: '成本分析', icon: 'TrendCharts' },
+  { path: '/stats', title: '使用统计', icon: 'TrendCharts' },
   { path: '/alerts', title: '告警记录', icon: 'Bell' },
   { path: '/settings', title: '系统设置', icon: 'Setting' }
 ]

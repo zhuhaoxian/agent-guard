@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.annotation.*;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -70,9 +69,6 @@ public class AgentLogDO {
 
     /** LLM模型 */
     private String model;
-
-    /** 成本 */
-    private BigDecimal cost;
 
     /** 策略快照（触发策略时的策略信息） */
     @TableField(typeHandler = JacksonTypeHandler.class)

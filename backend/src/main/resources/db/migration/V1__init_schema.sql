@@ -60,7 +60,6 @@ CREATE TABLE IF NOT EXISTS `agent_log` (
     `token_input` INT COMMENT '输入token数',
     `token_output` INT COMMENT '输出token数',
     `model` VARCHAR(50) COMMENT 'LLM模型',
-    `cost` DECIMAL(10,6) COMMENT '成本',
     `policy_snapshot` JSON COMMENT '策略快照（JSON格式，包含id/name/action/reason）',
     `approval_request_id` VARCHAR(32) COMMENT '审批请求ID',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -135,11 +134,11 @@ CREATE TABLE IF NOT EXISTS `approval_request` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审批请求表';
 
 -- =====================================================
--- 成本模块
+-- 使用统计模块
 -- =====================================================
 
--- 成本记录表
-CREATE TABLE IF NOT EXISTS `cost_record` (
+-- 使用记录表
+CREATE TABLE IF NOT EXISTS `usage_record` (
     `id` VARCHAR(36) NOT NULL PRIMARY KEY,
     `agent_id` VARCHAR(36) NOT NULL COMMENT 'AgentID',
     `date` DATE NOT NULL COMMENT '日期',
@@ -147,14 +146,11 @@ CREATE TABLE IF NOT EXISTS `cost_record` (
     `token_input` BIGINT NOT NULL DEFAULT 0 COMMENT '输入token总数',
     `token_output` BIGINT NOT NULL DEFAULT 0 COMMENT '输出token总数',
     `api_calls` INT NOT NULL DEFAULT 0 COMMENT 'API调用次数',
-    `llm_cost` DECIMAL(10,4) NOT NULL DEFAULT 0 COMMENT 'LLM成本',
-    `api_cost` DECIMAL(10,4) NOT NULL DEFAULT 0 COMMENT 'API成本',
-    `total_cost` DECIMAL(10,4) NOT NULL DEFAULT 0 COMMENT '总成本',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY `uk_agent_date_model` (`agent_id`, `date`, `model`),
     KEY `idx_date` (`date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='成本记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='使用记录表';
 
 -- 预算配置表
 CREATE TABLE IF NOT EXISTS `budget` (
@@ -167,23 +163,20 @@ CREATE TABLE IF NOT EXISTS `budget` (
     UNIQUE KEY `uk_month` (`month`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='预算配置表';
 
--- LLM模型价格配置表
-CREATE TABLE IF NOT EXISTS `model_price` (
-    `id` VARCHAR(64) NOT NULL PRIMARY KEY COMMENT '主键ID',
-    `provider` VARCHAR(50) NOT NULL COMMENT 'LLM提供商：openai/anthropic/azure/etc',
-    `model_name` VARCHAR(100) NOT NULL COMMENT '模型名称：gpt-4/claude-3-opus/etc',
-    `input_price` DECIMAL(12, 8) NOT NULL COMMENT '输入价格（美元/百万Token）',
-    `output_price` DECIMAL(12, 8) NOT NULL COMMENT '输出价格（美元/百万Token）',
-    `currency` VARCHAR(10) DEFAULT 'USD' COMMENT '货币单位',
-    `effective_date` DATE COMMENT '生效日期',
-    `enabled` BOOLEAN DEFAULT TRUE COMMENT '是否启用',
-    `description` VARCHAR(500) COMMENT '价格说明',
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    UNIQUE KEY `uk_provider_model` (`provider`, `model_name`),
-    KEY `idx_provider` (`provider`),
-    KEY `idx_enabled` (`enabled`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='LLM模型价格配置表';
+-- RPM统计表（分钟级聚合）
+CREATE TABLE IF NOT EXISTS rpm_stats (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    agent_id VARCHAR(36) NOT NULL COMMENT 'AgentID',
+    date DATE NOT NULL COMMENT '日期',
+    hour TINYINT NOT NULL COMMENT '小时(0-23)',
+    minute TINYINT NOT NULL COMMENT '分钟(0-59)',
+    request_count INT NOT NULL DEFAULT 0 COMMENT '请求数',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_agent_date_hour_minute (agent_id, date, hour, minute),
+    KEY idx_agent_date (agent_id, date),
+    KEY idx_date (date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='RPM统计表（分钟级聚合）';
 
 -- =====================================================
 -- 告警模块
@@ -193,7 +186,7 @@ CREATE TABLE IF NOT EXISTS `model_price` (
 CREATE TABLE IF NOT EXISTS `alert_history` (
     `id` VARCHAR(36) NOT NULL PRIMARY KEY,
     `rule_id` VARCHAR(36) COMMENT '告警规则ID',
-    `type` VARCHAR(30) NOT NULL COMMENT '告警类型: COST/ERROR_RATE/APPROVAL/SYSTEM',
+    `type` VARCHAR(30) NOT NULL COMMENT '告警类型: RPM/ERROR_RATE/APPROVAL/SYSTEM',
     `title` VARCHAR(200) NOT NULL COMMENT '告警标题',
     `content` TEXT NOT NULL COMMENT '告警内容',
     `recipient` VARCHAR(500) NOT NULL COMMENT '接收人',
@@ -227,26 +220,6 @@ VALUES (
     NOW(),
     0
 );
-
--- 初始化 OpenAI 模型价格（2024年1月数据）
-INSERT INTO `model_price` (`id`, `provider`, `model_name`, `input_price`, `output_price`, `description`, `created_at`, `updated_at`) VALUES
-('mp_001', 'openai', 'gpt-4-turbo', 10.00, 30.00, 'GPT-4 Turbo (128K context)', NOW(), NOW()),
-('mp_002', 'openai', 'gpt-4', 30.00, 60.00, 'GPT-4 (8K context)', NOW(), NOW()),
-('mp_003', 'openai', 'gpt-3.5-turbo', 0.50, 1.50, 'GPT-3.5 Turbo (16K context)', NOW(), NOW()),
-('mp_004', 'openai', 'gpt-4o', 5.00, 15.00, 'GPT-4o (128K context)', NOW(), NOW()),
-('mp_005', 'openai', 'gpt-4o-mini', 0.15, 0.60, 'GPT-4o Mini (128K context)', NOW(), NOW());
-
--- 初始化 Anthropic 模型价格
-INSERT INTO `model_price` (`id`, `provider`, `model_name`, `input_price`, `output_price`, `description`, `created_at`, `updated_at`) VALUES
-('mp_101', 'anthropic', 'claude-3-opus-20240229', 15.00, 75.00, 'Claude 3 Opus', NOW(), NOW()),
-('mp_102', 'anthropic', 'claude-3-sonnet-20240229', 3.00, 15.00, 'Claude 3 Sonnet', NOW(), NOW()),
-('mp_103', 'anthropic', 'claude-3-haiku-20240307', 0.25, 1.25, 'Claude 3 Haiku', NOW(), NOW()),
-('mp_104', 'anthropic', 'claude-3-5-sonnet-20241022', 3.00, 15.00, 'Claude 3.5 Sonnet', NOW(), NOW());
-
--- 初始化 Azure OpenAI 模型价格（价格可能因区域而异）
-INSERT INTO `model_price` (`id`, `provider`, `model_name`, `input_price`, `output_price`, `description`, `created_at`, `updated_at`) VALUES
-('mp_201', 'azure', 'gpt-4', 30.00, 60.00, 'Azure GPT-4', NOW(), NOW()),
-('mp_202', 'azure', 'gpt-35-turbo', 0.50, 1.50, 'Azure GPT-3.5 Turbo', NOW(), NOW());
 
 -- =====================================================
 -- 系统设置模块
@@ -291,7 +264,7 @@ INSERT INTO system_settings (id, category, setting_key, setting_value, descripti
 (UUID(), 'alert_webhook', 'wecom_webhook', '', '企业微信机器人Webhook地址', FALSE),
 
 -- 告警冷却时间配置
-(UUID(), 'alert_config', 'cost_alert_cooldown_minutes', '60', '成本告警通知冷却时间（分钟）', FALSE),
+(UUID(), 'alert_config', 'rpm_alert_cooldown_minutes', '60', 'RPM告警通知冷却时间（分钟）', FALSE),
 (UUID(), 'alert_config', 'error_rate_alert_cooldown_minutes', '30', '错误率告警通知冷却时间（分钟）', FALSE),
 (UUID(), 'alert_config', 'approval_reminder_cooldown_minutes', '10', '审批提醒通知冷却时间（分钟）', FALSE),
 (UUID(), 'alert_config', 'approval_expiration_minutes', '60', '审批记录过期时间（分钟）', FALSE),
@@ -300,8 +273,8 @@ INSERT INTO system_settings (id, category, setting_key, setting_value, descripti
 (UUID(), 'alert_webhook', 'custom_webhook_url', '', '自定义Webhook地址', FALSE),
 
 -- 告警配置
-(UUID(), 'alert_config', 'cost_alert_enabled', 'true', '成本告警是否启用', FALSE),
-(UUID(), 'alert_config', 'cost_threshold', '85', '成本告警阈值（百分比）', FALSE),
+(UUID(), 'alert_config', 'rpm_alert_enabled', 'true', 'RPM告警是否启用', FALSE),
+(UUID(), 'alert_config', 'rpm_threshold', '100', 'RPM告警阈值（每分钟请求数）', FALSE),
 (UUID(), 'alert_config', 'error_rate_alert_enabled', 'true', '错误率告警是否启用', FALSE),
 (UUID(), 'alert_config', 'error_rate_threshold', '10', '错误率告警阈值（百分比）', FALSE),
 (UUID(), 'alert_config', 'error_rate_window', '60', '错误率统计时间窗口（分钟）', FALSE),

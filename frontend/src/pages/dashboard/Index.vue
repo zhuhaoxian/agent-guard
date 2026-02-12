@@ -18,9 +18,9 @@ import type { AlertHistory, AlertType, AlertStatus } from '@/types/alert'
 
 const router = useRouter()
 
-/** 今日成本概览 */
+/** 今日使用统计 */
 const todayStats = ref<StatsOverview | null>(null)
-/** 本月成本概览 */
+/** 本月使用统计 */
 const monthStats = ref<StatsOverview | null>(null)
 /** Agent 总数 */
 const totalAgents = ref(0)
@@ -46,7 +46,7 @@ const failedAlertCount = ref(0)
 // 告警类型映射
 type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
 const alertTypeMap: Record<AlertType, { label: string; color: TagType }> = {
-  COST: { label: '成本告警', color: 'warning' },
+  RPM: { label: 'RPM告警', color: 'warning' },
   ERROR_RATE: { label: '异常告警', color: 'danger' },
   APPROVAL: { label: '审批提醒', color: 'primary' },
   SYSTEM: { label: '系统告警', color: 'info' }
@@ -80,12 +80,12 @@ function getMonthRange() {
 }
 
 /**
- * 获取成本统计数据
+ * 获取使用统计数据
  */
 async function fetchStats() {
   statsLoading.value = true
   try {
-    // 并行获取今日和本月成本
+    // 并行获取今日和本月统计
     const [todayRes, monthRes] = await Promise.all([
       getStatsOverview(getTodayRange()),
       getStatsOverview(getMonthRange())
@@ -93,7 +93,7 @@ async function fetchStats() {
     todayStats.value = todayRes
     monthStats.value = monthRes
   } catch (error) {
-    console.error('获取成本统计失败:', error)
+    console.error('获取使用统计失败:', error)
   } finally {
     statsLoading.value = false
   }
@@ -155,7 +155,7 @@ function goToApprovals() {
 }
 
 /**
- * 跳转到成本分析页面
+ * 跳转到使用统计页面
  */
 function goToStats() {
   router.push('/stats')
@@ -272,21 +272,21 @@ onMounted(() => {
 
 <template>
   <div class="dashboard">
-    <!-- 成本概览卡片 -->
+    <!-- 使用统计概览卡片 -->
     <el-row :gutter="20">
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card" @click="goToStats">
           <template #header>
             <div class="card-header-with-icon">
               <el-icon class="header-icon" color="#409eff"><Coin /></el-icon>
-              <span>今日成本</span>
+              <span>今日Token</span>
             </div>
           </template>
           <div class="stat-value" v-loading="statsLoading">
-            ${{ todayStats?.totalCost?.toFixed(2) || '0.00' }}
+            {{ (todayStats?.totalTokens || 0).toLocaleString() }}
           </div>
           <div class="stat-sub">
-            Token: {{ (todayStats?.totalTokens || 0).toLocaleString() }}
+            调用: {{ (todayStats?.totalCalls || 0).toLocaleString() }} 次
           </div>
         </el-card>
       </el-col>
@@ -295,11 +295,11 @@ onMounted(() => {
           <template #header>
             <div class="card-header-with-icon">
               <el-icon class="header-icon" color="#67c23a"><TrendCharts /></el-icon>
-              <span>本月成本</span>
+              <span>本月Token</span>
             </div>
           </template>
           <div class="stat-value" v-loading="statsLoading">
-            ${{ monthStats?.totalCost?.toFixed(2) || '0.00' }}
+            {{ (monthStats?.totalTokens || 0).toLocaleString() }}
           </div>
           <div class="stat-sub">
             调用: {{ (monthStats?.totalCalls || 0).toLocaleString() }} 次

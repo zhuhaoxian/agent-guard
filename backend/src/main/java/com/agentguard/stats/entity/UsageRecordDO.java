@@ -3,18 +3,17 @@ package com.agentguard.stats.entity;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 成本记录数据对象
+ * 使用记录数据对象
  *
  * @author zhuhx
  */
 @Data
-@TableName("cost_record")
-public class CostRecordDO {
+@TableName("usage_record")
+public class UsageRecordDO {
 
     /** 主键ID */
     @TableId(type = IdType.ASSIGN_UUID)
@@ -37,15 +36,6 @@ public class CostRecordDO {
 
     /** API调用次数 */
     private Integer apiCalls;
-
-    /** LLM成本 */
-    private BigDecimal llmCost;
-
-    /** API成本 */
-    private BigDecimal apiCost;
-
-    /** 总成本 */
-    private BigDecimal totalCost;
 
     /** 创建时间 */
     private LocalDateTime createdAt;

@@ -18,10 +18,10 @@ public interface AlertService {
     String sendAlert(AlertDTO alert);
 
     /**
-     * 检查成本告警
-     * 检查所有预算配置，如果成本超过阈值则发送告警
+     * 检查RPM告警
+     * 检查所有Agent的请求速率，如果峰值RPM超过阈值则发送告警
      */
-    void checkCostAlerts();
+    void checkRpmAlerts();
 
     /**
      * 检查异常告警

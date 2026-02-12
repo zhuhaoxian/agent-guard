@@ -335,10 +335,10 @@ function getFirstTokenTimeType(timeMs: number): 'success' | 'warning' | 'danger'
   return 'danger'  // > 10s 红色
 }
 
-// 格式化成本显示
-function formatCost(cost: number): string {
-  if (!cost) return '-'
-  return `¥${cost.toFixed(6)}`
+// 格式化Token显示
+function formatTokens(tokens: number): string {
+  if (!tokens) return '-'
+  return tokens.toLocaleString()
 }
 
 onMounted(() => {
@@ -427,11 +427,6 @@ watch(activeTab, () => {
             </el-table-column>
             <el-table-column prop="tokenInput" label="输入" width="80" align="right" />
             <el-table-column prop="tokenOutput" label="输出" width="80" align="right" />
-            <el-table-column label="花费" width="110" align="right">
-              <template #default="{ row }">
-                {{ formatCost(row.cost) }}
-              </template>
-            </el-table-column>
             <el-table-column prop="responseStatus" label="状态" width="100">
               <template #default="{ row }">
                 <el-tag :type="getStatusType(row.responseStatus)" effect="dark" size="small">
@@ -626,15 +621,23 @@ watch(activeTab, () => {
               </div>
             </el-card>
 
-            <!-- 成本分析卡片 -->
+            <!-- Token使用卡片 -->
             <el-card class="metric-card" shadow="hover">
               <template #header>
-                <div class="card-header-title">成本分析</div>
+                <div class="card-header-title">Token使用</div>
               </template>
               <div class="metric-content">
                 <div class="metric-item">
-                  <div class="metric-label">总成本</div>
-                  <div class="metric-value warning">{{ formatCost(currentLog.cost) }}</div>
+                  <div class="metric-label">输入Token</div>
+                  <div class="metric-value">{{ formatTokens(currentLog.tokenInput) }}</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">输出Token</div>
+                  <div class="metric-value">{{ formatTokens(currentLog.tokenOutput) }}</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">总Token</div>
+                  <div class="metric-value warning">{{ formatTokens((currentLog.tokenInput || 0) + (currentLog.tokenOutput || 0)) }}</div>
                 </div>
                 <div class="metric-item">
                   <div class="metric-label">模型</div>

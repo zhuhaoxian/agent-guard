@@ -48,9 +48,9 @@ const webhookForm = ref<WebhookSettings>({
 
 // 告警配置
 const alertForm = ref<AlertSettings>({
-  costAlertEnabled: true,
-  costThreshold: 85,
-  costAlertCooldownMinutes: 60,
+  rpmAlertEnabled: true,
+  rpmThreshold: 100,
+  rpmAlertCooldownMinutes: 60,
   errorRateAlertEnabled: true,
   errorRateThreshold: 10,
   errorRateWindow: 60,
@@ -67,7 +67,7 @@ const alertLoading = ref(false)
 const testingEmail = ref(false)
 
 // Tab 状态
-const alertActiveTab = ref('cost')
+const alertActiveTab = ref('rpm')
 const notifyActiveTab = ref('email')
 
 // Webhook 请求示例代码
@@ -179,7 +179,7 @@ watch(notifyActiveTab, (newTab) => {
 
 // 页面加载时，只加载当前激活标签的数据
 onMounted(() => {
-  // 加载告警配置（默认显示成本告警标签）
+  // 加载告警配置（默认显示RPM告警标签）
   loadAlertSettings()
   // 加载邮件配置（默认显示邮件通知标签）
   loadEmailSettings()
@@ -197,38 +197,38 @@ onMounted(() => {
               <el-icon class="header-icon"><Bell /></el-icon>
               <div class="header-text">
                 <span class="header-title">告警配置</span>
-                <span class="header-desc">成本、错误率和审批提醒设置</span>
+                <span class="header-desc">RPM、错误率和审批提醒设置</span>
               </div>
             </div>
           </template>
 
           <el-tabs v-model="alertActiveTab">
-            <!-- 成本告警 -->
-            <el-tab-pane label="成本告警" name="cost">
+            <!-- RPM告警 -->
+            <el-tab-pane label="RPM告警" name="rpm">
               <el-form :model="alertForm" label-width="140px">
-                <el-form-item label="启用成本告警">
-                  <el-switch v-model="alertForm.costAlertEnabled" />
+                <el-form-item label="启用RPM告警">
+                  <el-switch v-model="alertForm.rpmAlertEnabled" />
                 </el-form-item>
 
-                <el-form-item label="成本告警阈值">
-                  <el-slider
-                    v-model="alertForm.costThreshold"
-                    :min="50"
-                    :max="100"
-                    :step="5"
-                    :disabled="!alertForm.costAlertEnabled"
-                    show-input
+                <el-form-item label="RPM告警阈值">
+                  <el-input-number
+                    v-model="alertForm.rpmThreshold"
+                    :min="10"
+                    :max="10000"
+                    :step="10"
+                    :disabled="!alertForm.rpmAlertEnabled"
                   />
-                  <div class="form-tip">当预算使用达到此百分比时触发告警</div>
+                  <span class="unit-text">请求/分钟</span>
+                  <div class="form-tip">当Agent的峰值RPM超过此阈值时触发告警</div>
                 </el-form-item>
 
                 <el-form-item label="通知冷却时间">
                   <el-input-number
-                    v-model="alertForm.costAlertCooldownMinutes"
+                    v-model="alertForm.rpmAlertCooldownMinutes"
                     :min="10"
                     :max="1440"
                     :step="10"
-                    :disabled="!alertForm.costAlertEnabled"
+                    :disabled="!alertForm.rpmAlertEnabled"
                   />
                   <span class="unit-text">分钟</span>
                   <div class="form-tip">避免短时间内重复发送告警</div>

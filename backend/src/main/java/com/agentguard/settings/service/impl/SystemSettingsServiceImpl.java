@@ -122,9 +122,9 @@ public class SystemSettingsServiceImpl implements SystemSettingsService {
     public AlertSettingsDTO getAlertSettings() {
         Map<String, String> settings = getSettingsByCategory(CATEGORY_ALERT);
         AlertSettingsDTO dto = new AlertSettingsDTO();
-        dto.setCostAlertEnabled(Boolean.parseBoolean(settings.getOrDefault("cost_alert_enabled", "true")));
-        dto.setCostThreshold(parseInteger(settings.get("cost_threshold"), 85));
-        dto.setCostAlertCooldownMinutes(parseInteger(settings.get("cost_alert_cooldown_minutes"), 60));
+        dto.setRpmAlertEnabled(Boolean.parseBoolean(settings.getOrDefault("rpm_alert_enabled", "true")));
+        dto.setRpmThreshold(parseInteger(settings.get("rpm_threshold"), 100));
+        dto.setRpmAlertCooldownMinutes(parseInteger(settings.get("rpm_alert_cooldown_minutes"), 60));
         dto.setErrorRateAlertEnabled(Boolean.parseBoolean(settings.getOrDefault("error_rate_alert_enabled", "true")));
         dto.setErrorRateThreshold(parseInteger(settings.get("error_rate_threshold"), 10));
         dto.setErrorRateWindow(parseInteger(settings.get("error_rate_window"), 60));
@@ -140,9 +140,9 @@ public class SystemSettingsServiceImpl implements SystemSettingsService {
     @Transactional(rollbackFor = Exception.class)
     public void updateAlertSettings(AlertSettingsDTO dto) {
         Map<String, Object> settings = new HashMap<>();
-        settings.put("cost_alert_enabled", dto.getCostAlertEnabled());
-        settings.put("cost_threshold", dto.getCostThreshold());
-        settings.put("cost_alert_cooldown_minutes", dto.getCostAlertCooldownMinutes());
+        settings.put("rpm_alert_enabled", dto.getRpmAlertEnabled());
+        settings.put("rpm_threshold", dto.getRpmThreshold());
+        settings.put("rpm_alert_cooldown_minutes", dto.getRpmAlertCooldownMinutes());
         settings.put("error_rate_alert_enabled", dto.getErrorRateAlertEnabled());
         settings.put("error_rate_threshold", dto.getErrorRateThreshold());
         settings.put("error_rate_window", dto.getErrorRateWindow());

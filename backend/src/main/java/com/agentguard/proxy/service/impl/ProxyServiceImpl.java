@@ -102,7 +102,7 @@ public class ProxyServiceImpl implements ProxyService {
         }
 
         // 3. 策略评估（针对 LLM 调用）
-        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl());
+        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl(), agent.getLlmProvider());
         PolicyResult policyResult = policyEngine.evaluate(
                 llmUrl,
                 "POST",
@@ -167,7 +167,7 @@ public class ProxyServiceImpl implements ProxyService {
         }
 
         // 3. 策略评估（针对 LLM 调用）
-        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl());
+        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl(), agent.getLlmProvider());
         PolicyResult policyResult = policyEngine.evaluate(
                 llmUrl,
                 "POST",
@@ -1121,7 +1121,7 @@ public class ProxyServiceImpl implements ProxyService {
         HttpEntity<String> entity = new HttpEntity<>(requestBody, headers);
 
         // 发起请求
-        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl());
+        String llmUrl = buildLlmUrl(agent.getLlmBaseUrl(), agent.getLlmProvider());
         log.debug("转发到LLM URL: {}", llmUrl);
         ResponseEntity<String> response = restTemplate.exchange(
                 llmUrl,
@@ -1198,7 +1198,7 @@ public class ProxyServiceImpl implements ProxyService {
                               PolicyResult policyResult, boolean success, String approvalRequestId) {
         try {
             // 构建真实的 LLM URL
-            String llmUrl = buildLlmUrl(agent.getLlmBaseUrl());
+            String llmUrl = buildLlmUrl(agent.getLlmBaseUrl(), agent.getLlmProvider());
 
             AgentLogCreateDTO logDto = new AgentLogCreateDTO();
             logDto.setAgentId(agent.getId());
@@ -1545,13 +1545,16 @@ public class ProxyServiceImpl implements ProxyService {
      * 根据规则构建 LLM API URL
      * 规则：
      * 1. 如果以 # 结尾，强制使用输入的地址（去掉 #）
-     * 2. 如果以 / 结尾，忽略 v1 版本，直接拼接 /chat/completions
-     * 3. 否则，默认拼接 /v1/chat/completions
+     * 2. 如果以 / 结尾，忽略 v1 版本，根据供应商拼接对应端点
+     * 3. 否则，根据供应商拼接默认端点
+     *    - OpenAI/Azure/Nvidia: /v1/chat/completions
+     *    - Anthropic: /v1/messages
      *
      * @param baseUrl LLM Base URL
+     * @param provider LLM提供商
      * @return 完整的 LLM API URL
      */
-    private String buildLlmUrl(String baseUrl) {
+    private String buildLlmUrl(String baseUrl, String provider) {
         if (StrUtil.isBlank(baseUrl)) {
             throw new BusinessException(ErrorCode.AGENT_LLM_CONFIG_INCOMPLETE);
         }
@@ -1561,12 +1564,21 @@ public class ProxyServiceImpl implements ProxyService {
             return baseUrl.substring(0, baseUrl.length() - 1);
         }
 
-        // 如果以 / 结尾，忽略 v1 版本，直接拼接 /chat/completions
-        if (baseUrl.endsWith("/")) {
-            return baseUrl + "chat/completions";
+        // 确定端点路径
+        String endpoint;
+        if ("anthropic".equalsIgnoreCase(provider)) {
+            endpoint = "messages";
+        } else {
+            // OpenAI, Azure, Nvidia 等使用 chat/completions
+            endpoint = "chat/completions";
         }
 
-        // 否则，默认拼接 /v1/chat/completions
-        return baseUrl + "/v1/chat/completions";
+        // 如果以 / 结尾，忽略 v1 版本，直接拼接端点
+        if (baseUrl.endsWith("/")) {
+            return baseUrl + endpoint;
+        }
+
+        // 否则，默认拼接 /v1/端点
+        return baseUrl + "/v1/" + endpoint;
     }
 }

@@ -36,6 +36,7 @@ public class TokenParserImpl implements TokenParser {
             switch (provider.toLowerCase()) {
                 case "openai":
                 case "azure":
+                case "nvidia":
                     return parseOpenAIFormat(json);
                 case "anthropic":
                     return parseAnthropicFormat(json);

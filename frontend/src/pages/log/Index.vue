@@ -483,15 +483,17 @@ watch(activeTab, () => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="触发策略" width="150">
+            <el-table-column label="触发策略" width="200">
               <template #default="{ row }">
-                <template v-if="row.policySnapshot">
-                  <el-tooltip :content="row.policySnapshot.reason" placement="top" :disabled="!row.policySnapshot.reason">
-                    <el-tag :type="getPolicyActionType(row.policySnapshot.action)" effect="plain" size="small">
-                      {{ row.policySnapshot.name || row.policySnapshot.id }}
-                    </el-tag>
-                  </el-tooltip>
-                </template>
+                <el-tag
+                  v-if="row.policySnapshot"
+                  :type="getPolicyActionType(row.policySnapshot.action)"
+                  effect="plain"
+                  size="small"
+                  class="policy-tag"
+                >
+                  {{ (row.policySnapshot.name || row.policySnapshot.id || '').trim() }}
+                </el-tag>
                 <span v-else class="text-muted">-</span>
               </template>
             </el-table-column>
@@ -986,5 +988,16 @@ watch(activeTab, () => {
   .llm-cards {
     grid-template-columns: 1fr;
   }
+}
+
+/* 修复触发策略tag显示问题 */
+.policy-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: clip !important;
+}
+
+.policy-tag::after {
+  content: none !important;
 }
 </style>

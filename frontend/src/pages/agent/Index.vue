@@ -4,7 +4,7 @@
  *
  * @author zhuhx
  */
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { View, Hide, CopyDocument } from '@element-plus/icons-vue'
 import * as agentApi from '@/api/agent'
@@ -34,6 +34,50 @@ const formData = ref<AgentCreateDTO>({
   llmModel: ''
 })
 
+// LLM供应商默认配置
+const providerDefaults: Record<string, { baseUrl: string; model: string; models: string[] }> = {
+  openai: {
+    baseUrl: 'https://api.openai.com',
+    model: 'gpt-5-mini',
+    models: ['gpt-5-mini', 'gpt-5-nano', 'gpt-5', 'gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-4', 'gpt-3.5-turbo']
+  },
+  anthropic: {
+    baseUrl: 'https://api.anthropic.com',
+    model: 'claude-3-5-sonnet-20241022',
+    models: ['claude-3-5-sonnet-20241022', 'claude-3-5-haiku-20241022', 'claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307']
+  },
+  azure: {
+    baseUrl: '',
+    model: 'gpt-4',
+    models: ['gpt-4', 'gpt-4-turbo', 'gpt-35-turbo']
+  },
+  nvidia: {
+    baseUrl: 'https://integrate.api.nvidia.com',
+    model: 'z-ai/glm4.7',
+    models: ['z-ai/glm4.7', 'moonshotai/kimi-k2.5', 'moonshotai/kimi-k2-thinking', 'minimaxai/minimax-m2.1', 'minimaxai/minimax-m2']
+  }
+}
+
+// 获取当前供应商的模型列表
+const availableModels = computed(() => {
+  const provider = formData.value.llmProvider || 'openai'
+  return providerDefaults[provider]?.models || []
+})
+
+// 监听供应商变化，自动填充默认配置
+watch(() => formData.value.llmProvider, (newProvider) => {
+  // 只在新建模式下自动填充
+  if (!isEditMode.value && newProvider && providerDefaults[newProvider]) {
+    const defaults = providerDefaults[newProvider]
+    if (defaults.baseUrl) {
+      formData.value.llmBaseUrl = defaults.baseUrl
+    }
+    if (defaults.model) {
+      formData.value.llmModel = defaults.model
+    }
+  }
+})
+
 // 表单验证规则
 const formRules = {
   name: [{ required: true, message: '请输入Agent名称', trigger: 'blur' }],
@@ -56,7 +100,7 @@ const formRules = {
     }
   ],
   llmBaseUrl: [{ required: true, message: '请输入LLM Base URL', trigger: 'blur' }],
-  llmModel: [{ required: true, message: '请输入默认模型名称', trigger: 'blur' }]
+  llmModel: [{ required: true, message: '请输入默认模型 ID', trigger: 'blur' }]
 }
 
 const formRef = ref()
@@ -71,13 +115,17 @@ const computedLlmEndpoint = computed(() => {
     return baseUrl.slice(0, -1)
   }
 
-  // 如果以 / 结尾，忽略 v1 版本，直接拼接 /chat/completions
+  // 确定端点路径
+  const provider = formData.value.llmProvider || 'openai'
+  const endpoint = provider === 'anthropic' ? 'messages' : 'chat/completions'
+
+  // 如果以 / 结尾，忽略 v1 版本，直接拼接端点
   if (baseUrl.endsWith('/')) {
-    return baseUrl + 'chat/completions'
+    return baseUrl + endpoint
   }
 
-  // 否则，默认拼接 /v1/chat/completions
-  return baseUrl + '/v1/chat/completions'
+  // 否则，默认拼接 /v1/端点
+  return baseUrl + '/v1/' + endpoint
 })
 
 // 策略绑定相关
@@ -155,13 +203,16 @@ async function fetchAllPolicies() {
 }
 
 function resetForm() {
+  const defaultProvider = 'openai'
+  const defaults = providerDefaults[defaultProvider]
+
   formData.value = {
     name: '',
     description: '',
-    llmProvider: 'openai',
+    llmProvider: defaultProvider,
     llmApiKey: '',
-    llmBaseUrl: '',
-    llmModel: ''
+    llmBaseUrl: defaults.baseUrl,
+    llmModel: defaults.model
   }
   selectedPolicyIds.value = []
   activeTab.value = 'basic'
@@ -218,7 +269,7 @@ async function handleOpenEdit(agent: Agent) {
 async function handleTestConnection() {
   // 检查必填字段
   if (!formData.value.llmProvider || !formData.value.llmBaseUrl || !formData.value.llmModel) {
-    ElMessage.warning('请先填写 LLM 提供商、API 地址和模型名称')
+    ElMessage.warning('请先填写 LLM 提供商、API 地址和模型 ID')
     return
   }
 
@@ -574,6 +625,7 @@ onMounted(() => {
               <el-select v-model="formData.llmProvider" placeholder="选择LLM提供商" style="width: 100%">
                 <el-option label="OpenAI" value="openai" />
                 <el-option label="Anthropic" value="anthropic" />
+                <el-option label="NVIDIA" value="nvidia" />
                 <el-option label="Azure OpenAI" value="azure" />
               </el-select>
             </el-form-item>
@@ -597,11 +649,22 @@ onMounted(() => {
               </div>
             </el-form-item>
 
-            <el-form-item label="模型名称" prop="llmModel">
-              <el-input v-model="formData.llmModel" placeholder="模型名称" />
-              <div style="margin-top: 4px; font-size: 12px; color: var(--el-text-color-secondary)">
-                例如：gpt-3.5-turbo
-              </div>
+            <el-form-item label="模型 ID" prop="llmModel">
+              <el-select
+                v-model="formData.llmModel"
+                placeholder="选择或输入模型 ID"
+                filterable
+                allow-create
+                default-first-option
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="model in availableModels"
+                  :key="model"
+                  :label="model"
+                  :value="model"
+                />
+              </el-select>
             </el-form-item>
           </el-form>
         </el-tab-pane>

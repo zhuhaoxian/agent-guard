@@ -22,7 +22,7 @@ public interface TokenParser {
      * 估算请求的 Token 数
      *
      * @param text 文本内容
-     * @param model 模型名称
+     * @param model 模型 ID
      * @return 估算的Token数
      */
     int estimateTokens(String text, String model);

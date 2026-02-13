@@ -24,6 +24,6 @@ public class LlmTestConnectionDTO {
     @Schema(description = "LLM API地址", example = "https://api.openai.com/v1")
     private String llmBaseUrl;
 
-    @Schema(description = "模型名称", example = "gpt-3.5-turbo")
+    @Schema(description = "模型 ID", example = "gpt-3.5-turbo")
     private String llmModel;
 }

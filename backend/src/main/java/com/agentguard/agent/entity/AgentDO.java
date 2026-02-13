@@ -27,7 +27,7 @@ public class AgentDO {
     /** 描述信息 */
     private String description;
 
-    /** LLM提供商：openai/anthropic/azure */
+    /** LLM提供商：openai/anthropic/azure/nvidia */
     private String llmProvider;
 
     /** 真实的LLM API密钥（加密存储） */

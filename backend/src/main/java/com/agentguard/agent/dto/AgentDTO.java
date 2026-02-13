@@ -28,7 +28,7 @@ public class AgentDTO {
     @Schema(description = "描述信息")
     private String description;
 
-    @Schema(description = "LLM提供商：openai/anthropic/azure")
+    @Schema(description = "LLM提供商：openai/anthropic/azure/nvidia")
     private String llmProvider;
 
     @Schema(description = "真实的LLM API密钥（脱敏显示）")

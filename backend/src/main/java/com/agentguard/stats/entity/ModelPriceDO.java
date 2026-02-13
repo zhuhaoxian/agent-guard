@@ -24,7 +24,7 @@ public class ModelPriceDO {
     /** LLM提供商 */
     private String provider;
 
-    /** 模型名称 */
+    /** 模型 ID */
     private String modelName;
 
     /** 输入价格（美元/百万Token） */

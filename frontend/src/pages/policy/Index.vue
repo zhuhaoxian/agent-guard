@@ -896,7 +896,7 @@ onMounted(() => {
       v-model="dialogVisible"
       :title="isEditMode ? '编辑策略' : '新建策略'"
       width="650px"
-      @close="handleDialogClose"
+      @closed="handleDialogClose"
     >
       <el-form :model="formData" label-width="100px">
         <!-- 基础信息 -->

@@ -482,6 +482,20 @@ function getPolicyTypeTagType(type: string): 'primary' | 'success' | 'warning' |
   return policyTypeMap[type]?.type || 'info'
 }
 
+/**
+ * 切换策略选择状态
+ */
+function togglePolicySelection(policyId: string) {
+  const index = selectedPolicyIds.value.indexOf(policyId)
+  if (index > -1) {
+    // 已选中，取消选择
+    selectedPolicyIds.value.splice(index, 1)
+  } else {
+    // 未选中，添加选择
+    selectedPolicyIds.value.push(policyId)
+  }
+}
+
 onMounted(() => {
   fetchData()
 })
@@ -607,7 +621,7 @@ onMounted(() => {
       v-model="dialogVisible"
       :title="isEditMode ? '编辑 Agent' : '新建 Agent'"
       width="600px"
-      @close="handleDialogClose"
+      @closed="handleDialogClose"
     >
       <el-tabs v-model="activeTab">
         <el-tab-pane label="基本信息" name="basic">
@@ -670,37 +684,50 @@ onMounted(() => {
         </el-tab-pane>
 
         <el-tab-pane label="策略绑定" name="policy">
-          <el-form label-width="100px" style="padding: 20px 0" v-loading="loading">
-            <el-form-item label="绑定策略">
-              <el-select
-                v-model="selectedPolicyIds"
-                multiple
-                placeholder="选择要绑定的 Agent 级策略"
-                style="width: 100%"
-                filterable
-                collapse-tags
-                collapse-tags-tooltip
-                :disabled="loading"
+          <div style="padding: 20px 0" v-loading="loading">
+            <div style="margin-bottom: 12px; font-size: 14px; color: var(--el-text-color-regular)">
+              选择要绑定的 Agent 级策略
+            </div>
+            <div style="margin-bottom: 12px; font-size: 12px; color: var(--el-text-color-secondary)">
+              全局策略自动对所有 Agent 生效，无需手动绑定
+            </div>
+
+            <!-- 策略卡片列表 -->
+            <div class="policy-list">
+              <div
+                v-for="policy in allPolicies"
+                :key="policy.id"
+                class="policy-card"
+                :class="{ 'policy-card-selected': selectedPolicyIds.includes(policy.id) }"
+                @click="togglePolicySelection(policy.id)"
               >
-                <el-option
-                  v-for="policy in allPolicies"
-                  :key="policy.id"
-                  :label="policy.name"
-                  :value="policy.id"
-                >
-                  <div style="display: flex; align-items: center; justify-content: space-between">
-                    <span>{{ policy.name }}</span>
-                    <el-tag :type="getPolicyTypeTagType(policy.type)" size="small">
-                      {{ getPolicyTypeLabel(policy.type) }}
-                    </el-tag>
-                  </div>
-                </el-option>
-              </el-select>
-              <div style="margin-top: 8px; font-size: 12px; color: var(--el-text-color-secondary)">
-                全局策略自动对所有 Agent 生效，无需手动绑定
+                <div class="policy-card-header">
+                  <el-checkbox
+                    :model-value="selectedPolicyIds.includes(policy.id)"
+                    @click.stop
+                    @change="togglePolicySelection(policy.id)"
+                  />
+                  <span class="policy-card-name">{{ policy.name }}</span>
+                  <el-tag :type="getPolicyTypeTagType(policy.type)" size="small">
+                    {{ getPolicyTypeLabel(policy.type) }}
+                  </el-tag>
+                </div>
+                <div v-if="policy.description" class="policy-card-description">
+                  {{ policy.description }}
+                </div>
+                <div v-else class="policy-card-description policy-card-description-empty">
+                  暂无描述
+                </div>
+                <div class="policy-card-footer">
+                  <el-tag :type="policy.enabled ? 'success' : 'info'" size="small" effect="plain">
+                    {{ policy.enabled ? '已启用' : '未启用' }}
+                  </el-tag>
+                </div>
               </div>
-            </el-form-item>
-          </el-form>
+
+              <el-empty v-if="allPolicies.length === 0" description="暂无可用的 Agent 级策略" :image-size="80" />
+            </div>
+          </div>
         </el-tab-pane>
       </el-tabs>
 
@@ -805,5 +832,71 @@ onMounted(() => {
 .policy-disabled {
   color: var(--el-text-color-secondary);
   text-decoration: line-through;
+}
+
+/* 策略卡片列表样式 */
+.policy-list {
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 12px;
+  background-color: var(--el-fill-color-blank);
+}
+
+.policy-card {
+  padding: 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  background-color: var(--el-bg-color);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.policy-card:last-child {
+  margin-bottom: 0;
+}
+
+.policy-card:hover {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.policy-card-selected {
+  border-color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+}
+
+.policy-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.policy-card-name {
+  flex: 1;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--el-text-color-primary);
+}
+
+.policy-card-description {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.policy-card-description-empty {
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.policy-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

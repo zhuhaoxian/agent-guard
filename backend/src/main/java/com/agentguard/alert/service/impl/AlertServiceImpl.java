@@ -246,7 +246,7 @@ public class AlertServiceImpl implements AlertService {
 
         // 获取所有活跃的Agent
         LambdaQueryWrapper<AgentDO> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(AgentDO::getStatus, "ACTIVE");
+        queryWrapper.eq(AgentDO::getStatus, 1);
         List<AgentDO> activeAgents = agentMapper.selectList(queryWrapper);
 
         if (activeAgents.isEmpty()) {
@@ -271,11 +271,11 @@ public class AlertServiceImpl implements AlertService {
 
                     String content = StrUtil.format(
                             "#### ⚡【AgentGuard】RPM告警通知\n\n" +
-                            "**Agent名称：** %s\n\n" +
-                            "**Agent ID：** %s\n\n" +
-                            "**峰值RPM：** %d 请求/分钟\n\n" +
-                            "**告警阈值：** %d 请求/分钟\n\n" +
-                            "**检测时间：** %s\n\n" +
+                            "**Agent名称：** {}\n\n" +
+                            "**Agent ID：** {}\n\n" +
+                            "**峰值RPM：** {} 请求/分钟\n\n" +
+                            "**告警阈值：** {} 请求/分钟\n\n" +
+                            "**检测时间：** {}\n\n" +
                             "**时间窗口：** 最近5分钟\n\n" +
                             "请检查Agent的请求频率是否正常，必要时调整策略限制。",
                             agent.getName(),

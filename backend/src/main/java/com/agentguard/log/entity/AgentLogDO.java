@@ -78,5 +78,6 @@ public class AgentLogDO {
     private String approvalRequestId;
 
     /** 创建时间 */
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 }

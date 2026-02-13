@@ -241,7 +241,7 @@ const renderChart = () => {
         if (rpmItems.length > 0) {
           result += '<br/>'
           rpmItems.forEach((item: any) => {
-            result += `${item.marker} ${item.seriesName}: ${item.value.toFixed(1)}<br/>`
+            result += `${item.marker} ${item.seriesName}: ${formatRpm(item.value)}<br/>`
           })
         }
 
@@ -351,7 +351,14 @@ const formatNumber = (num: number): string => {
 
 // 格式化RPM
 const formatRpm = (rpm: number): string => {
-  return rpm.toFixed(1)
+  if (rpm >= 1) {
+    return rpm.toFixed(1)
+  } else if (rpm >= 0.01) {
+    return rpm.toFixed(2)
+  } else if (rpm > 0) {
+    return rpm.toFixed(3)
+  }
+  return '0'
 }
 
 // 监听日期范围变化

@@ -38,8 +38,7 @@ const currentAlert = ref<AlertHistory | null>(null)
 const alertTypeOptions = [
   { label: 'RPM告警', value: 'RPM' },
   { label: '异常告警', value: 'ERROR_RATE' },
-  { label: '审批提醒', value: 'APPROVAL' },
-  { label: '系统告警', value: 'SYSTEM' }
+  { label: '审批提醒', value: 'APPROVAL' }
 ]
 
 // 告警状态选项
@@ -53,8 +52,7 @@ type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
 const alertTypeMap: Record<AlertType, { label: string; color: TagType }> = {
   RPM: { label: 'RPM告警', color: 'warning' },
   ERROR_RATE: { label: '异常告警', color: 'danger' },
-  APPROVAL: { label: '审批提醒', color: 'primary' },
-  SYSTEM: { label: '系统告警', color: 'info' }
+  APPROVAL: { label: '审批提醒', color: 'primary' }
 }
 
 // 告警状态映射
@@ -387,17 +385,26 @@ onMounted(() => {
             {{ currentAlert.title }}
           </el-descriptions-item>
           <el-descriptions-item label="通知渠道" :span="2">
-            <el-tag
-              v-for="channel in (currentAlert.channelType || '').split(',')"
-              :key="channel"
-              size="small"
-              style="margin-right: 4px"
-            >
-              {{ getChannelLabel(channel) }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="接收人" :span="2">
-            {{ currentAlert.recipient || '-' }}
+            <div v-if="currentAlert.channelRecipients && currentAlert.channelRecipients.length > 0" class="channel-recipients-list">
+              <div
+                v-for="(item, index) in currentAlert.channelRecipients"
+                :key="index"
+                class="channel-item"
+              >
+                <span class="channel-name">{{ item.channelName }}:</span>
+                <span class="channel-address">{{ item.recipient }}</span>
+              </div>
+            </div>
+            <div v-else>
+              <el-tag
+                v-for="channel in (currentAlert.channelType || '').split(',')"
+                :key="channel"
+                size="small"
+                style="margin-right: 4px"
+              >
+                {{ getChannelLabel(channel) }}
+              </el-tag>
+            </div>
           </el-descriptions-item>
           <el-descriptions-item label="发送时间" :span="2">
             {{ formatTime(currentAlert.sentAt) }}
@@ -540,5 +547,53 @@ onMounted(() => {
   padding-left: 12px;
   border-left: 4px solid #ddd;
   color: #666;
+}
+
+/* 固定 el-descriptions 标签列宽度 */
+.alert-detail :deep(.el-descriptions__label) {
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+/* 固定 el-descriptions 内容列宽度 */
+.alert-detail :deep(.el-descriptions__content) {
+  max-width: 600px;
+  overflow: hidden;
+}
+
+/* 通知渠道列表样式 */
+.channel-recipients-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.channel-item {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.channel-item::-webkit-scrollbar {
+  display: none;
+}
+
+.channel-name {
+  font-weight: 500;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.channel-address {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 </style>

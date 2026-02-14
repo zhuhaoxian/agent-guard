@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 告警历史数据传输对象
@@ -32,11 +33,11 @@ public class AlertHistoryDTO {
     @Schema(description = "告警内容")
     private String content;
 
-    @Schema(description = "接收人")
-    private String recipient;
-
     @Schema(description = "通知渠道，多个渠道用逗号分隔")
     private String channelType;
+
+    @Schema(description = "通知渠道详情列表")
+    private List<ChannelRecipientDTO> channelRecipients;
 
     @Schema(description = "发送状态")
     private AlertStatus status;

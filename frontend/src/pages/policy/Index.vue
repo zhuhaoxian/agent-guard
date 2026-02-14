@@ -70,7 +70,7 @@ type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
 const policyTypeMap: Record<PolicyType, { label: string; color: TagType; desc: string }> = {
   ACCESS_CONTROL: { label: '访问控制', color: 'primary', desc: '控制 Agent 对特定 API 的访问权限' },
   APPROVAL: { label: '人工审批', color: 'warning', desc: '高风险操作需要人工审批后执行' },
-  RATE_LIMIT: { label: '频率限制', color: 'info', desc: '限制 Agent 的请求频率' }
+  RATE_LIMIT: { label: '频率限制', color: 'success', desc: '限制 Agent 的请求频率' }
 }
 
 // 策略动作映射

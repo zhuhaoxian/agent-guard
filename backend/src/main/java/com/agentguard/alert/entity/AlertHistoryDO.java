@@ -32,11 +32,11 @@ public class AlertHistoryDO {
     /** 告警内容 */
     private String content;
 
-    /** 接收人 */
-    private String recipient;
-
     /** 通知渠道：EMAIL/WEBHOOK/DINGTALK/WECOM，多个渠道用逗号分隔 */
     private String channelType;
+
+    /** 通知渠道详情（JSON格式） */
+    private String channelDetails;
 
     /** 发送状态：SUCCESS/FAILED */
     private AlertStatus status;

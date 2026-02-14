@@ -2,7 +2,10 @@ package com.agentguard.alert.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.agentguard.alert.dto.AlertHistoryDTO;
+import com.agentguard.alert.dto.ChannelRecipientDTO;
 import com.agentguard.alert.entity.AlertHistoryDO;
 import com.agentguard.alert.enums.AlertStatus;
 import com.agentguard.alert.enums.AlertType;
@@ -164,6 +167,21 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
      * @return DTO对象
      */
     private AlertHistoryDTO toDTO(AlertHistoryDO alertHistoryDO) {
-        return BeanUtil.copyProperties(alertHistoryDO, AlertHistoryDTO.class);
+        AlertHistoryDTO dto = BeanUtil.copyProperties(alertHistoryDO, AlertHistoryDTO.class);
+
+        // 解析 channelDetails JSON 字符串为 List<ChannelRecipientDTO>
+        if (StrUtil.isNotBlank(alertHistoryDO.getChannelDetails())) {
+            try {
+                List<ChannelRecipientDTO> channelRecipients = JSONUtil.toList(
+                    alertHistoryDO.getChannelDetails(),
+                    ChannelRecipientDTO.class
+                );
+                dto.setChannelRecipients(channelRecipients);
+            } catch (Exception e) {
+                log.error("解析 channelDetails 失败: {}", alertHistoryDO.getChannelDetails(), e);
+            }
+        }
+
+        return dto;
     }
 }

@@ -2,11 +2,13 @@ package com.agentguard.alert.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.agentguard.agent.entity.AgentDO;
 import com.agentguard.agent.mapper.AgentMapper;
 import com.agentguard.alert.channel.NotificationChannel;
 import com.agentguard.alert.channel.NotificationChannelFactory;
 import com.agentguard.alert.dto.AlertDTO;
+import com.agentguard.alert.dto.ChannelRecipientDTO;
 import com.agentguard.alert.entity.AlertHistoryDO;
 import com.agentguard.alert.enums.AlertStatus;
 import com.agentguard.alert.enums.AlertType;
@@ -34,6 +36,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -80,8 +83,17 @@ public class AlertServiceImpl implements AlertService {
         history.setType(alert.getType());
         history.setTitle(alert.getTitle());
         history.setContent(alert.getContent());
-        history.setRecipient(alert.getRecipient());
         history.setChannelType(alert.getChannelType().getCode());
+
+        // 构建渠道详情
+        List<ChannelRecipientDTO> channelRecipients = new ArrayList<>();
+        channelRecipients.add(new ChannelRecipientDTO(
+            alert.getChannelType().getCode(),
+            alert.getChannelType().getDesc(),
+            alert.getRecipient()
+        ));
+        history.setChannelDetails(JSONUtil.toJsonStr(channelRecipients));
+
         history.setStatus(success ? AlertStatus.SUCCESS : AlertStatus.FAILED);
         history.setSentAt(LocalDateTime.now());
         if (!success) {
@@ -108,14 +120,20 @@ public class AlertServiceImpl implements AlertService {
         EmailSettingsDTO emailSettings = systemSettingsService.getEmailSettings();
 
         // 收集所有启用的渠道和发送结果
-        List<String> enabledChannels = new java.util.ArrayList<>();
-        List<String> successChannels = new java.util.ArrayList<>();
-        List<String> failedChannels = new java.util.ArrayList<>();
+        List<String> enabledChannels = new ArrayList<>();
+        List<ChannelRecipientDTO> channelRecipients = new ArrayList<>();
+        List<String> successChannels = new ArrayList<>();
+        List<String> failedChannels = new ArrayList<>();
         StringBuilder errorMessages = new StringBuilder();
 
         // 发送邮件通知
         if (Boolean.TRUE.equals(emailSettings.getEnabled()) && StrUtil.isNotBlank(recipient)) {
             enabledChannels.add(NotificationChannelType.EMAIL.getCode());
+            channelRecipients.add(new ChannelRecipientDTO(
+                NotificationChannelType.EMAIL.getCode(),
+                "邮件",
+                recipient
+            ));
             try {
                 NotificationChannel channel = channelFactory.getChannel(NotificationChannelType.EMAIL);
                 boolean success = channel.send(recipient, title, content);
@@ -135,6 +153,11 @@ public class AlertServiceImpl implements AlertService {
         // 发送企业微信通知
         if (Boolean.TRUE.equals(webhookSettings.getWeComEnabled()) && StrUtil.isNotBlank(webhookSettings.getWeComWebhook())) {
             enabledChannels.add(NotificationChannelType.WECOM.getCode());
+            channelRecipients.add(new ChannelRecipientDTO(
+                NotificationChannelType.WECOM.getCode(),
+                "企业微信",
+                webhookSettings.getWeComWebhook()
+            ));
             try {
                 NotificationChannel channel = channelFactory.getChannel(NotificationChannelType.WECOM);
                 boolean success = channel.send(webhookSettings.getWeComWebhook(), title, content);
@@ -154,6 +177,11 @@ public class AlertServiceImpl implements AlertService {
         // 发送钉钉通知
         if (Boolean.TRUE.equals(webhookSettings.getDingTalkEnabled()) && StrUtil.isNotBlank(webhookSettings.getDingTalkWebhook())) {
             enabledChannels.add(NotificationChannelType.DINGTALK.getCode());
+            channelRecipients.add(new ChannelRecipientDTO(
+                NotificationChannelType.DINGTALK.getCode(),
+                "钉钉",
+                webhookSettings.getDingTalkWebhook()
+            ));
             try {
                 NotificationChannel channel = channelFactory.getChannel(NotificationChannelType.DINGTALK);
                 boolean success = channel.send(webhookSettings.getDingTalkWebhook(), title, content);
@@ -173,6 +201,11 @@ public class AlertServiceImpl implements AlertService {
         // 发送自定义Webhook通知
         if (Boolean.TRUE.equals(webhookSettings.getCustomWebhookEnabled()) && StrUtil.isNotBlank(webhookSettings.getCustomWebhookUrl())) {
             enabledChannels.add(NotificationChannelType.WEBHOOK.getCode());
+            channelRecipients.add(new ChannelRecipientDTO(
+                NotificationChannelType.WEBHOOK.getCode(),
+                "Webhook",
+                webhookSettings.getCustomWebhookUrl()
+            ));
             try {
                 NotificationChannel channel = channelFactory.getChannel(NotificationChannelType.WEBHOOK);
                 boolean success = channel.send(webhookSettings.getCustomWebhookUrl(), title, content);
@@ -195,8 +228,8 @@ public class AlertServiceImpl implements AlertService {
             history.setType(type);
             history.setTitle(title);
             history.setContent(content);
-            history.setRecipient(recipient);
             history.setChannelType(String.join(",", enabledChannels));
+            history.setChannelDetails(JSONUtil.toJsonStr(channelRecipients));
             history.setStatus(failedChannels.isEmpty() ? AlertStatus.SUCCESS : AlertStatus.FAILED);
             history.setSentAt(LocalDateTime.now());
 

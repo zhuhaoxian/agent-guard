@@ -15,6 +15,15 @@ export type AlertType = 'RPM' | 'ERROR_RATE' | 'APPROVAL' | 'SYSTEM'
 export type AlertStatus = 'SUCCESS' | 'FAILED'
 
 /**
+ * 通知渠道接收人信息
+ */
+export interface ChannelRecipient {
+  channelType: string
+  channelName: string
+  recipient: string
+}
+
+/**
  * 告警历史记录
  */
 export interface AlertHistory {
@@ -22,8 +31,8 @@ export interface AlertHistory {
   type: AlertType
   title: string
   content: string
-  recipient?: string
   channelType: string
+  channelRecipients?: ChannelRecipient[]
   status: AlertStatus
   errorMessage?: string
   sentAt: string

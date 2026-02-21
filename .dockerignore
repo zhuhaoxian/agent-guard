@@ -1,0 +1,61 @@
+# Git
+.git
+.gitignore
+.gitattributes
+.gitmodules
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs/
+*.log
+**/logs/
+
+# 构建产物
+node_modules/
+dist/
+.nuxt/
+.cache/
+.vuepress/dist/
+target/
+test-results/
+coverage/
+*.tgz
+
+# 临时文件
+tmp/
+temp/
+tmp.*.tmp
+*.tmp
+
+# 测试
+.nyc_output/
+coverage/
+
+# 文档
+docs/
+*.md
+!README.md
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+travis.yml
+.circleci/
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+.env.example
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore

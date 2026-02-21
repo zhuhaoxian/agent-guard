@@ -1,23 +1,88 @@
-.kiro/
-.claude/
-CLAUDE.md
-docs/
-# IntelliJ IDEA
+# 环境配置文件
+.env
+.env.local
+.env.*.local
+.env.example
+
+# 敏感文件
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.jks
+keystore.json
+token.json
+
+# Log 文件
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# IDE
 .idea/
+.vscode/
 *.iml
 *.iws
 *.ipr
-out/
-# VS Code
-.vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.DS_Store
 
-# Logs
-logs/
-*.log
-backend/logs/
-frontend/logs/
-analytics/logs/
+# 操作系统
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 构建产物
+dist/
+build/
+target/
+out/
+.cache/
+*.tgz
+
+# 依赖
+node_modules/
+.pnp
+.pnp.js
+
+# 测试
+coverage/
+.nyc_output/
+test-results/
+
+# 临时文件
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.cache
+
+# 文档
+docs/
+.kiro/
+.claude/
+CLAUDE.md
+
+# 数据库
+*.db
+*.sqlite
+*.sqlite3
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# CI/CD
+.github/workflows/*.log

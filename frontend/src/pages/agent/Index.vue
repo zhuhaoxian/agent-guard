@@ -100,7 +100,7 @@ const formRules = {
     }
   ],
   llmBaseUrl: [{ required: true, message: '请输入LLM Base URL', trigger: 'blur' }],
-  llmModel: [{ required: true, message: '请输入默认模型 ID', trigger: 'blur' }]
+  llmModel: [{ required: true, message: '请输入默认默认模型 ID', trigger: 'blur' }]
 }
 
 const formRef = ref()
@@ -269,7 +269,7 @@ async function handleOpenEdit(agent: Agent) {
 async function handleTestConnection() {
   // 检查必填字段
   if (!formData.value.llmProvider || !formData.value.llmBaseUrl || !formData.value.llmModel) {
-    ElMessage.warning('请先填写 LLM 提供商、API 地址和模型 ID')
+    ElMessage.warning('请先填写 LLM 提供商、API 地址和默认模型 ID')
     return
   }
 
@@ -663,10 +663,10 @@ onMounted(() => {
               </div>
             </el-form-item>
 
-            <el-form-item label="模型 ID" prop="llmModel">
+            <el-form-item label="默认模型 ID" prop="llmModel">
               <el-select
                 v-model="formData.llmModel"
-                placeholder="选择或输入模型 ID"
+                placeholder="选择或输入默认模型 ID"
                 filterable
                 allow-create
                 default-first-option

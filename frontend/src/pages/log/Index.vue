@@ -413,13 +413,13 @@ watch(activeTab, () => {
             <el-table-column label="用时/首字" width="140">
               <template #default="{ row }">
                 <div class="time-cell">
-                  <el-tag :type="getResponseTimeType(row.responseTimeMs)" effect="light" size="small">
+                  <el-tag :type="getResponseTimeType(row.responseTimeMs)" effect="light" size="small" disable-transitions>
                     {{ row.responseTimeMs ? `${(row.responseTimeMs / 1000).toFixed(1)}s` : '-' }}
                   </el-tag>
-                  <el-tag v-if="row.firstTokenTimeMs" :type="getFirstTokenTimeType(row.firstTokenTimeMs)" effect="light" size="small">
+                  <el-tag v-if="row.firstTokenTimeMs" :type="getFirstTokenTimeType(row.firstTokenTimeMs)" effect="light" size="small" disable-transitions>
                     {{ (row.firstTokenTimeMs / 1000).toFixed(1) }}s
                   </el-tag>
-                  <el-tag v-if="!row.firstTokenTimeMs" type="info" effect="light" size="small">
+                  <el-tag v-if="!row.firstTokenTimeMs" type="info" effect="light" size="small" disable-transitions>
                     非流
                   </el-tag>
                 </div>
@@ -429,7 +429,7 @@ watch(activeTab, () => {
             <el-table-column prop="tokenOutput" label="输出" width="80" align="right" />
             <el-table-column prop="responseStatus" label="状态" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.responseStatus)" effect="dark" size="small">
+                <el-tag :type="getStatusType(row.responseStatus)" effect="dark" size="small" disable-transitions>
                   {{ getStatusLabel(row.responseStatus) }}
                 </el-tag>
               </template>
@@ -442,14 +442,14 @@ watch(activeTab, () => {
                   :content="`调用工具: ${row.toolCalls}`"
                   placement="top"
                 >
-                  <el-tag :type="getFinishReasonType(row.finishReason)" effect="plain" size="small">
+                  <el-tag :type="getFinishReasonType(row.finishReason)" effect="plain" size="small" disable-transitions>
                     {{ getFinishReasonLabel(row.finishReason) }}
                     <span class="tool-count">({{ row.toolCalls.split(',').length }})</span>
                   </el-tag>
                 </el-tooltip>
                 <!-- 其他完成原因，显示原有的tooltip -->
                 <el-tooltip v-else-if="row.finishReason" :content="getFinishReasonTooltip(row.finishReason)" placement="top">
-                  <el-tag :type="getFinishReasonType(row.finishReason)" effect="plain" size="small">
+                  <el-tag :type="getFinishReasonType(row.finishReason)" effect="plain" size="small" disable-transitions>
                     {{ getFinishReasonLabel(row.finishReason) }}
                   </el-tag>
                 </el-tooltip>
@@ -478,7 +478,7 @@ watch(activeTab, () => {
             <el-table-column prop="method" label="方法" width="80" />
             <el-table-column prop="responseStatus" label="状态" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.responseStatus)" effect="dark">
+                <el-tag :type="getStatusType(row.responseStatus)" effect="dark" disable-transitions>
                   {{ getStatusLabel(row.responseStatus) }}
                 </el-tag>
               </template>
@@ -491,6 +491,7 @@ watch(activeTab, () => {
                   effect="plain"
                   size="small"
                   class="policy-tag"
+                  disable-transitions
                 >
                   {{ (row.policySnapshot.name || row.policySnapshot.id || '').trim() }}
                 </el-tag>
@@ -542,19 +543,19 @@ watch(activeTab, () => {
               <el-descriptions-item label="Agent">{{ currentLog.agentName }}</el-descriptions-item>
               <el-descriptions-item label="模型">{{ currentLog.model || '-' }}</el-descriptions-item>
               <el-descriptions-item label="状态">
-                <el-tag :type="getStatusType(currentLog.responseStatus)" effect="dark" size="small">
+                <el-tag :type="getStatusType(currentLog.responseStatus)" effect="dark" size="small" disable-transitions>
                   {{ getStatusLabel(currentLog.responseStatus) }}
                 </el-tag>
               </el-descriptions-item>
               <el-descriptions-item label="端点" :span="2">{{ currentLog.endpoint }}</el-descriptions-item>
               <el-descriptions-item label="传输方式">
-                <el-tag :type="currentLog.firstTokenTimeMs ? 'success' : 'info'" effect="plain" size="small">
+                <el-tag :type="currentLog.firstTokenTimeMs ? 'success' : 'info'" effect="plain" size="small" disable-transitions>
                   {{ currentLog.firstTokenTimeMs ? '流式' : '非流式' }}
                 </el-tag>
               </el-descriptions-item>
               <el-descriptions-item label="完成原因">
                 <el-tooltip v-if="currentLog.finishReason" :content="getFinishReasonTooltip(currentLog.finishReason)" placement="top">
-                  <el-tag :type="getFinishReasonType(currentLog.finishReason)" effect="plain" size="small">
+                  <el-tag :type="getFinishReasonType(currentLog.finishReason)" effect="plain" size="small" disable-transitions>
                     {{ getFinishReasonLabel(currentLog.finishReason) }}
                   </el-tag>
                 </el-tooltip>
@@ -574,6 +575,7 @@ watch(activeTab, () => {
                     effect="dark"
                     size="small"
                     style="margin-left: 8px"
+                    disable-transitions
                   >
                     {{ policyActionLabels[currentLog.policySnapshot.action] || currentLog.policySnapshot.action }}
                   </el-tag>
@@ -583,6 +585,7 @@ watch(activeTab, () => {
                     effect="plain"
                     size="small"
                     style="margin-left: 8px"
+                    disable-transitions
                   >
                     {{ policyTypeLabels[currentLog.policySnapshot.type] || currentLog.policySnapshot.type }}
                   </el-tag>
@@ -691,7 +694,7 @@ watch(activeTab, () => {
               <el-descriptions-item label="Agent">{{ currentLog.agentName }}</el-descriptions-item>
               <el-descriptions-item label="方法">{{ currentLog.method }}</el-descriptions-item>
               <el-descriptions-item label="状态">
-                <el-tag :type="getStatusType(currentLog.responseStatus)" effect="dark" size="small">
+                <el-tag :type="getStatusType(currentLog.responseStatus)" effect="dark" size="small" disable-transitions>
                   {{ getStatusLabel(currentLog.responseStatus) }}
                 </el-tag>
               </el-descriptions-item>
@@ -711,6 +714,7 @@ watch(activeTab, () => {
                     effect="dark"
                     size="small"
                     style="margin-left: 8px"
+                    disable-transitions
                   >
                     {{ policyActionLabels[currentLog.policySnapshot.action] || currentLog.policySnapshot.action }}
                   </el-tag>
@@ -720,6 +724,7 @@ watch(activeTab, () => {
                     effect="plain"
                     size="small"
                     style="margin-left: 8px"
+                    disable-transitions
                   >
                     {{ policyTypeLabels[currentLog.policySnapshot.type] || currentLog.policySnapshot.type }}
                   </el-tag>

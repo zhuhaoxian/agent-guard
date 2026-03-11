@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -49,12 +50,18 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
 
     /** 缓存的全局策略列表（按优先级降序排列） - 使用 volatile 保证可见性 */
     private volatile List<PolicyDTO> globalPolicies = new ArrayList<>();
-    
+
     /** 缓存的Agent级别策略列表（按agentId分组，每组按优先级降序排列） - 使用 volatile 保证可见性 */
     private volatile Map<String, List<PolicyDTO>> agentPoliciesMap = new java.util.HashMap<>();
-    
+
     /** 标记是否已初始化 */
     private volatile boolean initialized = false;
+
+    /** 正则表达式缓存 - 避免每次请求都重新编译正则表达式 */
+    private final ConcurrentHashMap<String, Pattern> patternCache = new ConcurrentHashMap<>();
+
+    /** 路径分割缓存 - 避免重复分割点号分隔的嵌套字段路径 */
+    private final ConcurrentHashMap<String, String[]> pathSplitCache = new ConcurrentHashMap<>();
 
     /**
      * 构造函数
@@ -204,9 +211,13 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             // 原子性替换缓存（volatile 保证可见性）
             this.globalPolicies = newGlobalPolicies;
             this.agentPoliciesMap = newAgentPoliciesMap;
-            
-            log.info("刷新了 {} 条启用的策略: {} 条全局策略, {} 条Agent级别策略", 
-                    policies.size(), newGlobalPolicies.size(), 
+
+            // 清空缓存，确保策略刷新后缓存失效
+            patternCache.clear();
+            pathSplitCache.clear();
+
+            log.info("刷新了 {} 条启用的策略: {} 条全局策略, {} 条Agent级别策略",
+                    policies.size(), newGlobalPolicies.size(),
                     newAgentPoliciesMap.values().stream().mapToInt(List::size).sum());
         } catch (Exception e) {
             log.error("刷新策略失败", e);
@@ -290,7 +301,7 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
     }
 
     /**
-     * 匹配URL模式
+     * 匹配URL模式（带缓存优化）
      *
      * @param targetUrl 目标URL
      * @param urlPattern URL正则模式
@@ -301,7 +312,11 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             return false;
         }
         try {
-            Pattern pattern = Pattern.compile(urlPattern);
+            // 使用缓存优化：computeIfAbsent 只在首次编译时执行
+            Pattern pattern = patternCache.computeIfAbsent(urlPattern, pattern -> {
+                log.debug("编译并缓存URL正则模式: {}", pattern);
+                return Pattern.compile(pattern);
+            });
             boolean matches = pattern.matcher(targetUrl).find();
             log.debug("URL模式匹配: targetUrl={}, pattern={}, matches={}", targetUrl, urlPattern, matches);
             return matches;
@@ -383,7 +398,8 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             return null;
         }
 
-        String[] parts = field.split("\\.");
+        // 从缓存获取或分割路径，避免重复的 split() 操作
+        String[] parts = pathSplitCache.computeIfAbsent(field, f -> f.split("\\."));
         Object current = map;
 
         for (String part : parts) {
@@ -409,19 +425,23 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             return "isNull".equals(operator);
         }
 
+        // 优化：提前转换为字符串，避免重复调用 String.valueOf()
+        String actualStr = actualValue instanceof String ? (String) actualValue : actualValue.toString();
+        String expectedStr = expectedValue instanceof String ? (String) expectedValue : expectedValue.toString();
+
         return switch (operator.toLowerCase()) {
-            case "eq", "equals" -> compareEquals(actualValue, expectedValue);
-            case "ne", "notequals" -> !compareEquals(actualValue, expectedValue);
-            case "gt" -> compareNumeric(actualValue, expectedValue) > 0;
-            case "gte", "ge" -> compareNumeric(actualValue, expectedValue) >= 0;
-            case "lt" -> compareNumeric(actualValue, expectedValue) < 0;
-            case "lte", "le" -> compareNumeric(actualValue, expectedValue) <= 0;
-            case "contains" -> String.valueOf(actualValue).contains(String.valueOf(expectedValue));
-            case "startswith" -> String.valueOf(actualValue).startsWith(String.valueOf(expectedValue));
-            case "endswith" -> String.valueOf(actualValue).endsWith(String.valueOf(expectedValue));
-            case "matches" -> matchesPattern(String.valueOf(actualValue), String.valueOf(expectedValue));
-            case "in" -> isInList(actualValue, expectedValue);
-            case "notin" -> !isInList(actualValue, expectedValue);
+            case "eq", "equals" -> compareEquals(actualValue, expectedValue, actualStr, expectedStr);
+            case "ne", "notequals" -> !compareEquals(actualValue, expectedValue, actualStr, expectedStr);
+            case "gt" -> compareNumeric(actualValue, expectedValue, actualStr, expectedStr) > 0;
+            case "gte", "ge" -> compareNumeric(actualValue, expectedValue, actualStr, expectedStr) >= 0;
+            case "lt" -> compareNumeric(actualValue, expectedValue, actualStr, expectedStr) < 0;
+            case "lte", "le" -> compareNumeric(actualValue, expectedValue, actualStr, expectedStr) <= 0;
+            case "contains" -> actualStr.contains(expectedStr);
+            case "startswith" -> actualStr.startsWith(expectedStr);
+            case "endswith" -> actualStr.endsWith(expectedStr);
+            case "matches" -> matchesPattern(actualStr, expectedStr);
+            case "in" -> isInList(actualValue, actualStr, expectedValue);
+            case "notin" -> !isInList(actualValue, actualStr, expectedValue);
             case "isnull" -> false; // actualValue is not null at this point
             case "isnotnull" -> true;
             default -> {
@@ -434,7 +454,7 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
     /**
      * 比较相等
      */
-    private boolean compareEquals(Object actual, Object expected) {
+    private boolean compareEquals(Object actual, Object expected, String actualStr, String expectedStr) {
         if (actual == null && expected == null) {
             return true;
         }
@@ -443,19 +463,21 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
         }
         // 尝试数值比较
         if (isNumeric(actual) && isNumeric(expected)) {
-            return compareNumeric(actual, expected) == 0;
+            return compareNumeric(actual, expected, actualStr, expectedStr) == 0;
         }
-        return String.valueOf(actual).equals(String.valueOf(expected));
+        // 优化：直接使用预转换的字符串，避免再次调用 String.valueOf()
+        return actualStr.equals(expectedStr);
     }
 
     /**
      * 数值比较
      */
-    private int compareNumeric(Object actual, Object expected) {
-        BigDecimal actualNum = toBigDecimal(actual);
-        BigDecimal expectedNum = toBigDecimal(expected);
+    private int compareNumeric(Object actual, Object expected, String actualStr, String expectedStr) {
+        BigDecimal actualNum = toBigDecimal(actual, actualStr);
+        BigDecimal expectedNum = toBigDecimal(expected, expectedStr);
         if (actualNum == null || expectedNum == null) {
-            return String.valueOf(actual).compareTo(String.valueOf(expected));
+            // 优化：使用预转换的字符串进行比较
+            return actualStr.compareTo(expectedStr);
         }
         return actualNum.compareTo(expectedNum);
     }
@@ -475,8 +497,10 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
 
     /**
      * 转换为BigDecimal
+     * @param value 原始值
+     * @param valueStr 预转换的字符串（优化：避免重复转换）
      */
-    private BigDecimal toBigDecimal(Object value) {
+    private BigDecimal toBigDecimal(Object value, String valueStr) {
         if (value == null) {
             return null;
         }
@@ -484,8 +508,13 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             if (value instanceof Number) {
                 return NumberUtil.toBigDecimal((Number) value);
             }
+            // 优化：使用预转换的字符串，避免再次调用 toString()
             if (value instanceof String && NumberUtil.isNumber((String) value)) {
                 return NumberUtil.toBigDecimal((String) value);
+            }
+            // 如果字符串是数字，可以直接使用预转换的字符串
+            if (NumberUtil.isNumber(valueStr)) {
+                return NumberUtil.toBigDecimal(valueStr);
             }
         } catch (Exception e) {
             // ignore
@@ -494,11 +523,16 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
     }
 
     /**
-     * 正则匹配
+     * 正则匹配（带缓存优化）
      */
     private boolean matchesPattern(String value, String pattern) {
         try {
-            return Pattern.compile(pattern).matcher(value).matches();
+            // 使用缓存优化：computeIfAbsent 只在首次编译时执行
+            Pattern compiledPattern = patternCache.computeIfAbsent(pattern, p -> {
+                log.debug("编译并缓存正则模式: {}", p);
+                return Pattern.compile(p);
+            });
+            return compiledPattern.matcher(value).matches();
         } catch (PatternSyntaxException e) {
             log.warn("无效的正则表达式模式: {}", pattern);
             return false;
@@ -507,14 +541,20 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
 
     /**
      * 检查值是否在列表中
+     * @param actual 实际值
+     * @param actualStr 预转换的实际值字符串（优化：避免重复转换）
+     * @param expected 期望值
      */
     @SuppressWarnings("unchecked")
-    private boolean isInList(Object actual, Object expected) {
+    private boolean isInList(Object actual, String actualStr, Object expected) {
         if (expected instanceof List) {
             return ((List<Object>) expected).stream()
-                    .anyMatch(item -> compareEquals(actual, item));
+                    .anyMatch(item -> compareEquals(actual, item, actualStr,
+                            item instanceof String ? (String) item : item.toString()));
         }
-        return compareEquals(actual, expected);
+        // 优化：使用预转换的字符串
+        return compareEquals(actual, expected, actualStr,
+                expected instanceof String ? (String) expected : expected.toString());
     }
 
     /**
@@ -695,12 +735,13 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
      * @return 原因描述
      */
     private String buildReason(PolicyDTO policy, PolicyAction action) {
-        StringBuilder reason = new StringBuilder();
+        // 优化：预估计容量，避免 StringBuilder 扩容
+        StringBuilder reason = new StringBuilder(256);
         reason.append("【AgentGuard 平台拦截】");
-        
+
         // 添加策略名称
         reason.append("策略名称：").append(policy.getName()).append("。");
-        
+
         // 添加拦截类型说明
         String actionDesc = switch (action) {
             case DENY -> "拒绝原因：该操作已被明确禁止";
@@ -709,12 +750,12 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             default -> "拦截原因：触发了策略规则";
         };
         reason.append(actionDesc).append("。");
-        
+
         // 添加策略描述（如果有）
         if (StrUtil.isNotBlank(policy.getDescription())) {
             reason.append("详细说明：").append(policy.getDescription()).append("。");
         }
-        
+
         // 添加策略类型信息
         if (ObjectUtil.isNotNull(policy.getType())) {
             String typeDesc = switch (policy.getType()) {
@@ -725,7 +766,7 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             };
             reason.append(typeDesc).append("。");
         }
-        
+
         // 添加建议
         String suggestion = switch (action) {
             case DENY -> "建议：请联系管理员确认是否需要调整策略权限";
@@ -734,7 +775,7 @@ public class ConfigurablePolicyEngine implements PolicyEngine {
             default -> "建议：请联系管理员了解详情";
         };
         reason.append(suggestion).append("。");
-        
+
         return reason.toString();
     }
 }

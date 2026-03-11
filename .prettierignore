@@ -1,0 +1,34 @@
+# 依赖
+node_modules/
+.pnp
+.pnp.js
+
+# 构建产物
+dist/
+build/
+target/
+out/
+
+# 测试
+coverage/
+.nyc_output/
+
+# 临时文件
+tmp/
+temp/
+*.tmp
+
+# 配置文件
+.*
+!/.prettierrc
+!/.prettierignore
+
+# 日志
+logs/
+*.log
+
+# 文档
+docs/
+
+# 其他
+CHANGELOG.md

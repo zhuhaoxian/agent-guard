@@ -120,17 +120,6 @@ public class ProxyServiceImpl implements ProxyService {
 
         if (policyResult.isBlocked()) {
             // TODO: LLM 审批功能暂时注释，后期再详细设计
-            // if (policyResult.isRequireApproval()) {
-            //     // 需要审批
-            //     approvalRequestId = createLlmApprovalRequest(agent.getId(), policyResult, request);
-            //     response = ProxyResponseDTO.pendingApproval(policyResult.getReason(), approvalRequestId);
-            //     responseStatus = ResponseStatus.PENDING_APPROVAL;
-            // } else {
-            //     // 请求被拦截
-            //     response = ProxyResponseDTO.blocked(policyResult.getReason());
-            //     responseStatus = ResponseStatus.BLOCKED;
-            // }
-
             // 暂时统一拦截，不创建审批请求
             response = ProxyResponseDTO.blocked(policyResult.getReason());
             responseStatus = ResponseStatus.BLOCKED;
@@ -187,91 +176,6 @@ public class ProxyServiceImpl implements ProxyService {
                 String model = agent.getLlmModel();
 
                 // TODO: LLM 审批功能暂时注释，后期再详细设计
-                // if (policyResult.isRequireApproval()) {
-                //     // 需要审批：创建审批请求并返回 tool_calls
-                //     approvalRequestId = createLlmApprovalRequest(agent.getId(), policyResult, request);
-                //     String errorMessage = "请求需要审批: " + policyResult.getReason();
-                //
-                //     // 第一个 chunk：返回消息内容
-                //     Map<String, Object> contentDelta = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("role", "assistant")
-                //             .put("content", String.format(
-                //                     "[AgentGuard 审批] 您的请求需要人工审批。\n原因：%s\n审批ID：%s\n正在等待审批...",
-                //                     policyResult.getReason(),
-                //                     approvalRequestId))
-                //             .build();
-                //
-                //     Map<String, Object> contentChoice = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("index", 0)
-                //             .put("delta", contentDelta)
-                //             .build();
-                //
-                //     Map<String, Object> contentChunk = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("id", "chatcmpl-ag-approval-" + java.util.UUID.randomUUID().toString())
-                //             .put("object", "chat.completion.chunk")
-                //             .put("created", System.currentTimeMillis() / 1000)
-                //             .put("model", model)
-                //             .put("choices", CollUtil.newArrayList(contentChoice))
-                //             .build();
-                //
-                //     emitter.send(SseEmitter.event().data(JSONUtil.toJsonStr(contentChunk)));
-                //
-                //     // 第二个 chunk：返回 tool_calls（要求客户端调用审批状态查询）
-                //     Map<String, Object> toolCallFunction = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("name", "check_agentguard_approval_status")
-                //             .put("arguments", JSONUtil.toJsonStr(MapUtil.builder(new LinkedHashMap<String, Object>())
-                //                     .put("approval_id", approvalRequestId)
-                //                     .put("poll_interval_seconds", 10)
-                //                     .put("max_wait_seconds", 300)
-                //                     .build()))
-                //             .build();
-                //
-                //     Map<String, Object> toolCall = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("id", "call_" + java.util.UUID.randomUUID().toString().replace("-", ""))
-                //             .put("type", "function")
-                //             .put("function", toolCallFunction)
-                //             .build();
-                //
-                //     Map<String, Object> toolDelta = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("tool_calls", CollUtil.newArrayList(toolCall))
-                //             .build();
-                //
-                //     Map<String, Object> toolChoice = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("index", 0)
-                //             .put("delta", toolDelta)
-                //             .put("finish_reason", "tool_calls")
-                //             .build();
-                //
-                //     Map<String, Object> toolChunk = MapUtil.builder(new LinkedHashMap<String, Object>())
-                //             .put("id", "chatcmpl-ag-approval-" + java.util.UUID.randomUUID().toString())
-                //             .put("object", "chat.completion.chunk")
-                //             .put("created", System.currentTimeMillis() / 1000)
-                //             .put("model", model)
-                //             .put("choices", CollUtil.newArrayList(toolChoice))
-                //             .build();
-                //
-                //     emitter.send(SseEmitter.event().data(JSONUtil.toJsonStr(toolChunk)));
-                //
-                //     // 发送 [DONE]
-                //     emitter.send(SseEmitter.event().data("[DONE]"));
-                //
-                //     // 记录日志
-                //     long responseTimeMs = System.currentTimeMillis() - startTime;
-                //     recordLlmLog(agent, request,
-                //             ProxyResponseDTO.builder()
-                //                     .status(ResponseStatus.PENDING_APPROVAL)
-                //                     .message(errorMessage)
-                //                     .build(),
-                //             ResponseStatus.PENDING_APPROVAL,
-                //             responseTimeMs,
-                //             policyResult,
-                //             false,
-                //             approvalRequestId);
-                //
-                // } else {
-                //     // 直接拦截（不需要审批）
-                //     String errorMessage = "请求被拦截: " + policyResult.getReason();
-
                 // 暂时统一拦截，不创建审批请求
                 String errorMessage = "请求被拦截: " + policyResult.getReason();
 
@@ -309,7 +213,6 @@ public class ProxyServiceImpl implements ProxyService {
                         policyResult,
                         false,
                         null);
-                // } // 注释掉的 else 结束
 
                 emitter.complete();
             } catch (IOException e) {
